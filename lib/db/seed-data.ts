@@ -1,0 +1,163 @@
+import type { NewTask } from './db/schema';
+
+const NOW = Date.now();
+const HOUR = 3600 * 1000;
+const DAY = 24 * HOUR;
+
+export const SEED_TASKS: NewTask[] = [
+  {
+    id: 'DEV-142',
+    title: 'Fix flaky checkout E2E suite on CI',
+    description:
+      'Cypress runs are red ~30% of the time on main. Suspect race condition between Stripe iframe load and assertion. Need to stabilise before Friday release.',
+    status: 'in-progress',
+    priority: 'high',
+    assigneeId: 'u2',
+    subtasks: [
+      { id: 's1', title: 'Reproduce locally with --record flag', done: true },
+      { id: 's2', title: 'Add wait-for-iframe helper to support file', done: true },
+      { id: 's3', title: 'Replace cy.wait(2000) with intercept assertions', done: false },
+      { id: 's4', title: 'Re-run on CI 5x to confirm green', done: false },
+    ],
+    createdAt: NOW - 2 * DAY,
+    updatedAt: NOW - 3 * HOUR,
+  },
+  {
+    id: 'DEV-141',
+    title: 'Migrate auth from JWT cookies to opaque session tokens',
+    description:
+      "Per RFC-007. Need to keep backward compat for one release window so existing sessions don't get logged out.",
+    status: 'in-progress',
+    priority: 'high',
+    assigneeId: 'u1',
+    subtasks: [
+      { id: 's1', title: 'Add session_tokens table + migration', done: true },
+      { id: 's2', title: 'Dual-write on login (cookie + session)', done: true },
+      { id: 's3', title: 'Read-through fallback in middleware', done: false },
+      { id: 's4', title: 'Add invalidation on password change', done: false },
+      { id: 's5', title: 'Remove JWT path after 14d telemetry', done: false },
+    ],
+    createdAt: NOW - 5 * DAY,
+    updatedAt: NOW - 8 * HOUR,
+  },
+  {
+    id: 'DEV-140',
+    title: 'Onboarding: empty-state copy for first-time projects',
+    description: 'Marketing wants warmer copy. Current text is "No projects yet" — too dry.',
+    status: 'todo',
+    priority: 'low',
+    assigneeId: 'u3',
+    subtasks: [],
+    createdAt: NOW - 9 * DAY,
+    updatedAt: NOW - 9 * DAY,
+  },
+  {
+    id: 'DEV-139',
+    title: 'Add Postgres connection pooling (PgBouncer) to staging',
+    description:
+      'Staging falls over at ~80 concurrent users. Pgbouncer in transaction mode should buy us 5–10x headroom.',
+    status: 'todo',
+    priority: 'high',
+    assigneeId: 'u4',
+    subtasks: [],
+    createdAt: NOW - 1 * DAY,
+    updatedAt: NOW - 1 * DAY,
+  },
+  {
+    id: 'DEV-138',
+    title: 'Document the new webhooks signing scheme',
+    description:
+      'External devs are stuck on what we shipped in v3.2. Need a one-pager with code samples in TS, Python, Ruby.',
+    status: 'todo',
+    priority: 'medium',
+    assigneeId: 'u3',
+    subtasks: [],
+    createdAt: NOW - 3 * DAY,
+    updatedAt: NOW - 3 * DAY,
+  },
+  {
+    id: 'DEV-137',
+    title: 'Audit log: persist actor IP for compliance',
+    description: 'SOC2 finding. Should be a small change in the audit middleware.',
+    status: 'todo',
+    priority: 'medium',
+    assigneeId: 'u1',
+    subtasks: [],
+    createdAt: NOW - 6 * DAY,
+    updatedAt: NOW - 6 * DAY,
+  },
+  {
+    id: 'DEV-136',
+    title: 'Refactor billing webhook handler — single 600-line file',
+    description:
+      'Hard to test and on-call hates it. Split into per-event handlers with a thin dispatcher.',
+    status: 'in-progress',
+    priority: 'medium',
+    assigneeId: 'u4',
+    subtasks: [
+      { id: 's1', title: 'Extract invoice.* handlers', done: true },
+      { id: 's2', title: 'Extract subscription.* handlers', done: false },
+      { id: 's3', title: 'Wire dispatcher with type-safe map', done: false },
+    ],
+    createdAt: NOW - 11 * DAY,
+    updatedAt: NOW - 14 * HOUR,
+  },
+  {
+    id: 'DEV-135',
+    title: 'Slow query on /api/projects?include=members',
+    description: "P95 jumped from 180ms to 1.2s after Tuesday's release. Likely N+1.",
+    status: 'todo',
+    priority: 'high',
+    assigneeId: 'u2',
+    subtasks: [],
+    createdAt: NOW - 12 * HOUR,
+    updatedAt: NOW - 12 * HOUR,
+  },
+  {
+    id: 'DEV-134',
+    title: 'Set up feature flags via OpenFeature',
+    description:
+      "Decided in last week's arch sync. Pick a provider, scaffold SDK, migrate two existing if/else flags.",
+    status: 'todo',
+    priority: 'low',
+    assigneeId: 'u5',
+    subtasks: [],
+    createdAt: NOW - 8 * DAY,
+    updatedAt: NOW - 8 * DAY,
+  },
+  {
+    id: 'DEV-133',
+    title: 'Dark mode polish pass on Settings screens',
+    description:
+      'A handful of borders and disabled states still look off in dark theme. Design will hand off Figma frames.',
+    status: 'done',
+    priority: 'low',
+    assigneeId: 'u3',
+    subtasks: [],
+    createdAt: NOW - 14 * DAY,
+    updatedAt: NOW - 1 * DAY,
+  },
+  {
+    id: 'DEV-132',
+    title: 'Upgrade Next.js 14 → 15',
+    description: 'Mostly painless per release notes. One async params codemod to run.',
+    status: 'done',
+    priority: 'medium',
+    assigneeId: 'u1',
+    subtasks: [],
+    createdAt: NOW - 10 * DAY,
+    updatedAt: NOW - 2 * DAY,
+  },
+  {
+    id: 'DEV-131',
+    title: 'Sentry alert noise: dedupe ChunkLoadError',
+    description:
+      'Drowning real signal. Fingerprint by error.name and ignore on stale deploys.',
+    status: 'done',
+    priority: 'medium',
+    assigneeId: 'u2',
+    subtasks: [],
+    createdAt: NOW - 16 * DAY,
+    updatedAt: NOW - 4 * DAY,
+  },
+];
