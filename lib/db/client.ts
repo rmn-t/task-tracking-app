@@ -4,6 +4,7 @@ import Database from 'better-sqlite3';
 import { drizzle, type BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import * as schema from './schema';
+import { runSeed } from './seed';
 
 export type DB = BetterSQLite3Database<typeof schema>;
 
@@ -38,7 +39,5 @@ function seedIfEmpty(sqlite: Database.Database, db: DB) {
   } catch {
     return;
   }
-  // Lazy import to avoid pulling seed data into every server request after first boot.
-  const { runSeed } = require('@/lib/db/seed') as typeof import('@/lib/db/seed');
   runSeed(db);
 }

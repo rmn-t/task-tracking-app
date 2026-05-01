@@ -1,10 +1,10 @@
-import type { NewTask } from './db/schema';
+import type { Task } from '@/lib/models/task';
 
 const NOW = Date.now();
 const HOUR = 3600 * 1000;
 const DAY = 24 * HOUR;
 
-export const SEED_TASKS: NewTask[] = [
+export const SEED_TASKS: Task[] = [
   {
     id: 'DEV-142',
     title: 'Fix flaky checkout E2E suite on CI',

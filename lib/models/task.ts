@@ -7,12 +7,6 @@ export const TASK_PRIORITIES = ['low', 'medium', 'high'] as const;
 export type TaskStatus = (typeof TASK_STATUSES)[number];
 export type TaskPriority = (typeof TASK_PRIORITIES)[number];
 
-export interface Subtask {
-  id: string;
-  title: string;
-  done: boolean;
-}
-
 export const taskStatusSchema = z.enum(TASK_STATUSES);
 export const taskPrioritySchema = z.enum(TASK_PRIORITIES);
 
@@ -22,15 +16,29 @@ export const subtaskSchema = z.object({
   done: z.boolean(),
 });
 
-export const createTaskSchema = z.object({
+export const taskSchema = z.object({
+  id: z.string().min(1),
   title: z.string().min(1).max(200),
-  description: z.string().max(4000).default(''),
-  status: taskStatusSchema.default('todo'),
-  priority: taskPrioritySchema.default('medium'),
+  description: z.string().max(4000),
+  status: taskStatusSchema,
+  priority: taskPrioritySchema,
   // todo: consider, maybe just drop it
-  assigneeId: z.string().nullable().optional(),
-  subtasks: z.array(subtaskSchema).default([]),
+  assigneeId: z.string().nullable(),
+  subtasks: z.array(subtaskSchema),
+  createdAt: z.number(),
+  updatedAt: z.number(),
 });
+
+// todo: review fields and defaults
+export const createTaskSchema = taskSchema
+  .omit({ id: true, createdAt: true, updatedAt: true })
+  .extend({
+    description: z.string().max(4000).default(''),
+    status: taskStatusSchema.default('todo'),
+    priority: taskPrioritySchema.default('medium'),
+    assigneeId: z.string().nullable().optional(),
+    subtasks: z.array(subtaskSchema).default([]),
+  });
 
 export const updateTaskSchema = createTaskSchema.partial();
 
@@ -40,6 +48,8 @@ export const taskFilterSchema = z.object({
   assigneeId: z.union([z.string(), z.literal('all')]).optional(),
 });
 
+export type Subtask = z.infer<typeof subtaskSchema>;
+export type Task = z.infer<typeof taskSchema>;
 export type CreateTaskInput = z.infer<typeof createTaskSchema>;
 export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;
 export type TaskFilterInput = z.infer<typeof taskFilterSchema>;

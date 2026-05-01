@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Local-only design draft — read-but-never-import-from (see CLAUDE.md).
+    "_reference/**",
   ]),
 ]);
 
