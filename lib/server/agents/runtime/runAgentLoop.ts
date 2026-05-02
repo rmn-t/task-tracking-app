@@ -1,5 +1,5 @@
-import { LLMError } from '@/lib/errors';
-import type { LLMClient, LLMMessage, LLMTool } from '@/lib/llm/LLMClient';
+import { LLMError } from '@/lib/shared/errors';
+import type { LLMClient, LLMMessage, LLMTool } from '@/lib/server/llm/LLMClient';
 import { zodToJsonSchema } from './zodToJsonSchema';
 import type { ToolRegistry } from './toolRegistry';
 import type {

@@ -1,5 +1,5 @@
 import type { AgentEvent } from './runtime/types';
-import type { AgentStep } from './types';
+import type { AgentStep } from '@/lib/shared/agents/types';
 
 /**
  * Map runtime `AgentEvent` stream to UI-facing `AgentStep[]`.

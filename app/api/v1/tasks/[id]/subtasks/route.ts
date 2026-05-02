@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { getTaskService } from '@/lib/services/factory';
+import { getTaskService } from '@/lib/server/tasks/factory';
 import { handle } from '../../../_lib/handle';
 
 const addSubtasksSchema = z.object({

@@ -4,7 +4,7 @@ import type {
   DecompositionResult,
   PrioritizationResult,
   StatusUpdateResult,
-} from '@/lib/agents/types';
+} from '@/lib/shared/agents/types';
 
 export class AgentClient extends HttpClient {
   prioritize = () =>

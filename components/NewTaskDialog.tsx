@@ -2,8 +2,8 @@
 
 import { useEffect, useState, useTransition } from 'react';
 import { Plus } from 'lucide-react';
-import type { Task, TaskPriority, TaskStatus } from '@/lib/models/task';
-import type { User } from '@/lib/models/user';
+import type { Task, TaskPriority, TaskStatus } from '@/lib/shared/models/task';
+import type { User } from '@/lib/shared/models/user';
 import { Dialog } from '@/components/ui/primitives';
 import { taskClient } from '@/lib/client';
 

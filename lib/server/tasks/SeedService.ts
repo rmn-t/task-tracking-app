@@ -1,7 +1,7 @@
 import 'server-only';
-import { TaskRepository } from '@/lib/repositories/TaskRepository';
-import { getDb, type DB } from '@/lib/db/client';
-import { runSeed } from '@/lib/db/seed';
+import { TaskRepository } from '@/lib/server/tasks/TaskRepository';
+import { getDb, type DB } from '@/lib/server/db/client';
+import { runSeed } from '@/lib/server/tasks/seed';
 
 export class SeedService {
   constructor(

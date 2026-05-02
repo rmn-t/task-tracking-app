@@ -1,5 +1,5 @@
-import { tasks } from './schema';
-import type { DB } from './client';
+import { tasks } from '@/lib/server/db/schema';
+import type { DB } from '@/lib/server/db/client';
 import { SEED_TASKS } from './seed-data';
 
 export function runSeed(db: DB): { inserted: number } {

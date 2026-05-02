@@ -1,11 +1,11 @@
 import 'server-only';
-import { TaskRepository, type TaskListOptions } from '@/lib/repositories/TaskRepository';
+import { TaskRepository, type TaskListOptions } from '@/lib/server/tasks/TaskRepository';
 import {
   type CreateTaskInput,
   type UpdateTaskInput,
   type Task,
-} from '@/lib/models/task';
-import { NotFoundError, ValidationError } from '@/lib/errors';
+} from '@/lib/shared/models/task';
+import { NotFoundError, ValidationError } from '@/lib/shared/errors';
 
 export class TaskService {
   constructor(private readonly repo: TaskRepository = new TaskRepository()) {}

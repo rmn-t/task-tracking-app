@@ -1,5 +1,5 @@
-import { getTaskService } from '@/lib/services/factory';
-import { createTaskSchema } from '@/lib/models/task';
+import { getTaskService } from '@/lib/server/tasks/factory';
+import { createTaskSchema } from '@/lib/shared/models/task';
 import { handle } from '../_lib/handle';
 
 export const GET = handle(async () => getTaskService().list());

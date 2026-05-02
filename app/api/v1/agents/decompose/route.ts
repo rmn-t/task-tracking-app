@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { getLLMClient } from '@/lib/llm/factory';
-import { getTaskService } from '@/lib/services/factory';
-import { DecompositionAgent } from '@/lib/agents/DecompositionAgent';
+import { getLLMClient } from '@/lib/server/llm/factory';
+import { getTaskService } from '@/lib/server/tasks/factory';
+import { DecompositionAgent } from '@/lib/server/agents/DecompositionAgent';
 import { handle } from '../../_lib/handle';
 
 // todo: what are answers? there should be task input here

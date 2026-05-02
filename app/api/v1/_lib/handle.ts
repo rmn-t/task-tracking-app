@@ -1,6 +1,6 @@
 import 'server-only';
 import { ZodError } from 'zod';
-import { toHttpStatus } from '@/lib/errors';
+import { toHttpStatus } from '@/lib/shared/errors';
 
 type Handler<C> = (req: Request, ctx: C) => Promise<unknown>;
 

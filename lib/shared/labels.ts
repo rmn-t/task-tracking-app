@@ -1,4 +1,4 @@
-import type { TaskPriority, TaskStatus } from '@/lib/models/task';
+import type { TaskPriority, TaskStatus } from '@/lib/shared/models/task';
 
 export const PRIORITY_RANK: Record<TaskPriority, number> = { high: 3, medium: 2, low: 1 };
 export const PRIORITY_LABEL: Record<TaskPriority, string> = { high: 'High', medium: 'Medium', low: 'Low' };

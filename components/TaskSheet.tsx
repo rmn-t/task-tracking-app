@@ -13,8 +13,8 @@ import {
   Trash,
   X,
 } from 'lucide-react';
-import type { Task } from '@/lib/models/task';
-import type { User } from '@/lib/models/user';
+import type { Task } from '@/lib/shared/models/task';
+import type { User } from '@/lib/shared/models/user';
 import {
   Avatar,
   Dropdown,
@@ -23,9 +23,9 @@ import {
   PriorityBadge,
   StatusBadge,
 } from '@/components/ui/primitives';
-import { formatDate, formatRelative } from '@/lib/ui/labels';
+import { formatDate, formatRelative } from '@/lib/shared/labels';
 import { agentClient, taskClient } from '@/lib/client';
-import type { AgentRunResult, AgentStep, DecompositionResult } from '@/lib/agents/types';
+import type { AgentRunResult, AgentStep, DecompositionResult } from '@/lib/shared/agents/types';
 import { useStepReveal } from '@/components/ui/useStepReveal';
 
 interface TaskSheetProps {

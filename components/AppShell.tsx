@@ -12,8 +12,8 @@ import {
   Table as TableIcon,
   X,
 } from 'lucide-react';
-import type { Task, TaskPriority, TaskStatus } from '@/lib/models/task';
-import type { User } from '@/lib/models/user';
+import type { Task, TaskPriority, TaskStatus } from '@/lib/shared/models/task';
+import type { User } from '@/lib/shared/models/user';
 import { Avatar, Dropdown, DropdownItem, Sheet, Tooltip } from '@/components/ui/primitives';
 import { TableView, type SortKey, type SortState } from '@/components/TableView';
 import { KanbanView } from '@/components/KanbanView';
@@ -21,7 +21,7 @@ import { TaskSheet } from '@/components/TaskSheet';
 import { NewTaskDialog } from '@/components/NewTaskDialog';
 import { AgentPanel } from '@/components/AgentPanel';
 import { TweaksPanel } from '@/components/TweaksPanel';
-import { PRIORITY_RANK } from '@/lib/ui/labels';
+import { PRIORITY_RANK } from '@/lib/shared/labels';
 import { seedClient, taskClient } from '@/lib/client';
 
 type View = 'table' | 'kanban';

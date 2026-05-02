@@ -1,4 +1,4 @@
-import type { Task } from '@/lib/models/task';
+import type { Task } from '@/lib/shared/models/task';
 
 const NOW = Date.now();
 const HOUR = 3600 * 1000;

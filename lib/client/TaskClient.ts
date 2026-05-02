@@ -1,5 +1,5 @@
 import { HttpClient } from './HttpClient';
-import type { CreateTaskInput, Task, UpdateTaskInput } from '@/lib/models/task';
+import type { CreateTaskInput, Task, UpdateTaskInput } from '@/lib/shared/models/task';
 
 export class TaskClient extends HttpClient {
   list = () => this.request<Task[]>('/tasks');

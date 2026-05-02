@@ -1,8 +1,8 @@
 import 'server-only';
 
-import type { LLMClient } from '@/lib/llm/LLMClient';
-import { TaskService } from '@/lib/services/TaskService';
-import { findNullableUser } from '@/lib/models/user';
+import type { LLMClient } from '@/lib/server/llm/LLMClient';
+import { TaskService } from '@/lib/server/tasks/TaskService';
+import { findNullableUser } from '@/lib/shared/models/user';
 import { runAgentLoop } from './runtime/runAgentLoop';
 import { buildToolRegistry, type ToolRegistry } from './runtime/toolRegistry';
 import type { AgentDefinition } from './runtime/types';
@@ -11,7 +11,7 @@ import {
   statusUpdateResultSchema,
   type AgentRunResult,
   type StatusUpdateResult,
-} from './types';
+} from '@/lib/shared/agents/types';
 
 const STATUS_UPDATE_SYSTEM_PROMPT = `You are STATUS-UPDATE-AGENT — you draft a Slack-style async update for an
 engineering team channel (#eng-async).
@@ -24,8 +24,7 @@ Strategy:
 1. Check recent wins via since: "7d" on done tasks.
 2. Check what's in flight, then whether anything has gone stale (staleFor: "5d" on in-progress).
 3. Look at high-priority todos to surface what's looming.
-4. If a userId is named in the user message, lean on assigneeId filters to make the update
-   first-person where natural; otherwise write as a team-level summary.
+4. If a userId is named in the user message, lean on assigneeId filters to make the update first-person where natural; otherwise write as a team-level summary.
 5. Bias toward signal: one major shipped item beats five trivial ones.
 6. Mark uninteresting or empty sections include: false — don't pad.
 

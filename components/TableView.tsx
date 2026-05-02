@@ -2,8 +2,8 @@
 
 import { useMemo } from 'react';
 import { ChevronDown, ChevronUp, Edit, MoreHorizontal, Sparkles, Trash } from 'lucide-react';
-import type { Task, TaskStatus } from '@/lib/models/task';
-import type { User } from '@/lib/models/user';
+import type { Task, TaskStatus } from '@/lib/shared/models/task';
+import type { User } from '@/lib/shared/models/user';
 import {
   Avatar,
   Dropdown,
@@ -13,7 +13,7 @@ import {
   StatusBadge,
   statusIconFor,
 } from '@/components/ui/primitives';
-import { formatRelative } from '@/lib/ui/labels';
+import { formatRelative } from '@/lib/shared/labels';
 
 export type SortKey = 'priority' | 'createdAt' | 'status' | 'subtasks' | 'assignee' | 'id' | 'title';
 export type SortState = { key: SortKey; dir: 'asc' | 'desc' };

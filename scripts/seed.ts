@@ -1,5 +1,5 @@
-import { getDb } from '@/lib/db/client';
-import { runSeed } from '@/lib/db/seed';
+import { getDb } from '@/lib/server/db/client';
+import { runSeed } from '@/lib/server/tasks/seed';
 
 const db = getDb();
 const result = runSeed(db);

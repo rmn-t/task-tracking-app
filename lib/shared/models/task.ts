@@ -41,7 +41,12 @@ export const createTaskSchema = taskSchema
     subtasks: z.array(subtaskSchema).default([]),
   });
 
-export const updateTaskSchema = createTaskSchema.partial();
+// Derived from `taskSchema`, NOT `createTaskSchema` — `partial()` doesn't strip
+// `.default(...)`, so building this off `createTaskSchema` would silently fill
+// in defaults for any field the client didn't send and overwrite DB columns.
+export const updateTaskSchema = taskSchema
+  .omit({ id: true, createdAt: true, updatedAt: true, statusChangedAt: true })
+  .partial();
 
 export const taskFilterSchema = z.object({
   status: z.union([taskStatusSchema, z.literal('all')]).optional(),

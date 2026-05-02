@@ -1,10 +1,10 @@
 'use client';
 
 import { Clock, Layers, Plus } from 'lucide-react';
-import type { Task, TaskStatus } from '@/lib/models/task';
-import type { User } from '@/lib/models/user';
+import type { Task, TaskStatus } from '@/lib/shared/models/task';
+import type { User } from '@/lib/shared/models/user';
 import { Avatar, PriorityBadge, statusIconFor } from '@/components/ui/primitives';
-import { STATUS_LABEL, formatRelative } from '@/lib/ui/labels';
+import { STATUS_LABEL, formatRelative } from '@/lib/shared/labels';
 
 const COLUMNS: TaskStatus[] = ['todo', 'in-progress', 'done'];
 

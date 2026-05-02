@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { LLMMessage } from '@/lib/llm/LLMClient';
+import type { LLMMessage } from '@/lib/server/llm/LLMClient';
 
 export type ToolName = 'list_tasks';
 

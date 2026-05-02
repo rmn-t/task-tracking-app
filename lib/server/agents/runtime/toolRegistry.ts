@@ -1,4 +1,4 @@
-import { TaskService } from '@/lib/services/TaskService';
+import { TaskService } from '@/lib/server/tasks/TaskService';
 import { createListTasksTool } from './tools/listTasks';
 import type { ToolName, ToolRegistryEntry } from './types';
 

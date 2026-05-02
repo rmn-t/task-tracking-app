@@ -1,8 +1,8 @@
 import 'server-only';
 import { and, asc, desc, eq, gt, lt, sql, type SQL } from 'drizzle-orm';
-import { tasks } from '@/lib/db/schema';
-import { TASK_PRIORITIES, type Task, type TaskStatus, type TaskPriority } from '@/lib/models/task';
-import { getDb, type DB } from '@/lib/db/client';
+import { tasks } from '@/lib/server/db/schema';
+import { TASK_PRIORITIES, type Task, type TaskStatus, type TaskPriority } from '@/lib/shared/models/task';
+import { getDb, type DB } from '@/lib/server/db/client';
 
 export interface TaskFilter {
   status?: TaskStatus | 'all';

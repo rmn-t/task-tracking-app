@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import type { AgentStep } from '@/lib/agents/types';
+import type { AgentStep } from '@/lib/shared/agents/types';
 
 export function useStepReveal(steps: AgentStep[] | null, intervalMs = 320): {
   visibleSteps: AgentStep[];

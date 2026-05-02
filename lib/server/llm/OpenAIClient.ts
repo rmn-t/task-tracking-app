@@ -1,5 +1,5 @@
 import OpenAI from 'openai';
-import { LLMError } from '@/lib/errors';
+import { LLMError } from '@/lib/shared/errors';
 import type {
   LLMChatOptions,
   LLMChatResult,

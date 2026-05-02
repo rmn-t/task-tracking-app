@@ -1,6 +1,6 @@
-import { getTaskService } from '@/lib/services/factory';
-import { isAIAvailable } from '@/lib/llm/factory';
-import { CURRENT_USER_ID, USERS, findNullableUser } from '@/lib/models/user';
+import { getTaskService } from '@/lib/server/tasks/factory';
+import { isAIAvailable } from '@/lib/server/llm/factory';
+import { CURRENT_USER_ID, USERS, findNullableUser } from '@/lib/shared/models/user';
 import { AppShell } from '@/components/AppShell';
 
 // Opts the home page out of static prerender. Without this, Next 16 caches the

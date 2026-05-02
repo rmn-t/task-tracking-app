@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { TASK_STATUSES, TASK_PRIORITIES, type Task } from '@/lib/models/task';
-import { TaskService } from '@/lib/services/TaskService';
+import { TASK_STATUSES, TASK_PRIORITIES, type Task } from '@/lib/shared/models/task';
+import { TaskService } from '@/lib/server/tasks/TaskService';
 import type { ToolDefinition } from '../types';
 
 const DURATION_RE = /^(\d+)\s*(h|d)$/i;

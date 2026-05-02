@@ -22,9 +22,9 @@ import {
   Flame,
   type LucideIcon,
 } from 'lucide-react';
-import type { TaskPriority, TaskStatus } from '@/lib/models/task';
-import type { User } from '@/lib/models/user';
-import { PRIORITY_LABEL, STATUS_LABEL } from '@/lib/ui/labels';
+import type { TaskPriority, TaskStatus } from '@/lib/shared/models/task';
+import type { User } from '@/lib/shared/models/user';
+import { PRIORITY_LABEL, STATUS_LABEL } from '@/lib/shared/labels';
 
 export function Avatar({ user, size = 22 }: { user: User | null | undefined; size?: number }) {
   if (!user) return null;

@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { getLLMClient } from '@/lib/llm/factory';
-import { getTaskService } from '@/lib/services/factory';
-import { StatusUpdateAgent } from '@/lib/agents/StatusUpdateAgent';
+import { getLLMClient } from '@/lib/server/llm/factory';
+import { getTaskService } from '@/lib/server/tasks/factory';
+import { StatusUpdateAgent } from '@/lib/server/agents/StatusUpdateAgent';
 import { handle } from '../../_lib/handle';
 
 const statusUpdateInputSchema = z.object({

@@ -1,7 +1,7 @@
 import 'server-only';
 
-import type { LLMClient } from '@/lib/llm/LLMClient';
-import { TaskService } from '@/lib/services/TaskService';
+import type { LLMClient } from '@/lib/server/llm/LLMClient';
+import { TaskService } from '@/lib/server/tasks/TaskService';
 import { runAgentLoop } from './runtime/runAgentLoop';
 import { buildToolRegistry, type ToolRegistry } from './runtime/toolRegistry';
 import type { AgentDefinition } from './runtime/types';
@@ -10,7 +10,7 @@ import {
   prioritizationResultSchema,
   type AgentRunResult,
   type PrioritizationResult,
-} from './types';
+} from '@/lib/shared/agents/types';
 
 const PRIORITIZATION_SYSTEM_PROMPT = `You are PRIORITIZATION-AGENT — a planning agent for an engineering team.
 Goal: pick 3-5 tasks the team should work on right now and explain each pick concretely.

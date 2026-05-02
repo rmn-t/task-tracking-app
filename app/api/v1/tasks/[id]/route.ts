@@ -1,5 +1,5 @@
-import { getTaskService } from '@/lib/services/factory';
-import { updateTaskSchema } from '@/lib/models/task';
+import { getTaskService } from '@/lib/server/tasks/factory';
+import { updateTaskSchema } from '@/lib/shared/models/task';
 import { handle } from '../../_lib/handle';
 
 interface Ctx {

@@ -15,8 +15,8 @@ import {
   Zap,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import type { Task } from '@/lib/models/task';
-import type { User } from '@/lib/models/user';
+import type { Task } from '@/lib/shared/models/task';
+import type { User } from '@/lib/shared/models/user';
 import { PriorityBadge, StatusBadge } from '@/components/ui/primitives';
 import { useStepReveal } from '@/components/ui/useStepReveal';
 import { agentClient } from '@/lib/client';
@@ -26,7 +26,7 @@ import type {
   PrioritizationResult,
   PrioritizationSignal,
   StatusUpdateResult,
-} from '@/lib/agents/types';
+} from '@/lib/shared/agents/types';
 
 type AgentId = 'prioritize' | 'standup';
 

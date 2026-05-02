@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { sqliteTable, text, integer } from 'drizzle-orm/sqlite-core';
-import { TASK_STATUSES, TASK_PRIORITIES, type Subtask } from '@/lib/models/task';
+import { TASK_STATUSES, TASK_PRIORITIES, type Subtask } from '@/lib/shared/models/task';
 
 export const tasks = sqliteTable('tasks', {
   id: text('id').primaryKey(),

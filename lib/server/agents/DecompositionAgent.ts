@@ -1,15 +1,15 @@
 import 'server-only';
 
-import { LLMError } from '@/lib/errors';
-import type { LLMClient } from '@/lib/llm/LLMClient';
-import { TaskService } from '@/lib/services/TaskService';
+import { LLMError } from '@/lib/shared/errors';
+import type { LLMClient } from '@/lib/server/llm/LLMClient';
+import { TaskService } from '@/lib/server/tasks/TaskService';
 import { zodToJsonSchema } from './runtime/zodToJsonSchema';
 import {
   decompositionResultSchema,
   type AgentRunResult,
   type AgentStep,
   type DecompositionResult,
-} from './types';
+} from '@/lib/shared/agents/types';
 
 const DECOMPOSE_SYSTEM_PROMPT = `You are DECOMPOSE-AGENT — you break engineering tasks into actionable subtasks.
 
