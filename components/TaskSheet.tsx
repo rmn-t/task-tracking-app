@@ -41,11 +41,20 @@ interface TaskSheetProps {
   onChanged: (task: Task) => void;
   onDeleted: (id: string) => void;
   openAction: 'decompose' | null;
+  aiAvailable: boolean;
 }
 
 type DecomposeRun = AgentRunResult<DecompositionResult> | null;
 
-export function TaskSheet({ task, users, onClose, onChanged, onDeleted, openAction }: TaskSheetProps) {
+export function TaskSheet({
+  task,
+  users,
+  onClose,
+  onChanged,
+  onDeleted,
+  openAction,
+  aiAvailable,
+}: TaskSheetProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<Task>(task);
   const [run, setRun] = useState<DecomposeRun>(null);
@@ -66,11 +75,11 @@ export function TaskSheet({ task, users, onClose, onChanged, onDeleted, openActi
   }, [task.id]);
 
   useEffect(() => {
-    if (openAction === 'decompose') {
+    if (openAction === 'decompose' && aiAvailable) {
       void runDecompose();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openAction, task.id]);
+  }, [openAction, task.id, aiAvailable]);
 
   const user = useMemo(() => users.find((u) => u.id === task.assigneeId) ?? null, [users, task.assigneeId]);
 
@@ -297,7 +306,13 @@ export function TaskSheet({ task, users, onClose, onChanged, onDeleted, openActi
               )}
             </div>
             {!running && !run && (
-              <button type="button" className="btn btn-ai btn-sm" onClick={() => runDecompose()}>
+              <button
+                type="button"
+                className="btn btn-ai btn-sm disabled:cursor-not-allowed disabled:opacity-60"
+                onClick={() => runDecompose()}
+                disabled={!aiAvailable}
+                title={aiAvailable ? undefined : 'Set OPENAI_API_KEY in .env.local to enable AI features'}
+              >
                 <Sparkles size={12} />
                 Decompose with AI
               </button>
@@ -305,7 +320,9 @@ export function TaskSheet({ task, users, onClose, onChanged, onDeleted, openActi
           </div>
           {task.subtasks.length === 0 && !running && !run && (
             <div className="text-muted py-3 text-[12.5px]">
-              No subtasks yet. Let an agent break it down.
+              {aiAvailable
+                ? 'No subtasks yet. Let an agent break it down.'
+                : 'No subtasks yet. Set OPENAI_API_KEY in .env.local to enable AI decomposition.'}
             </div>
           )}
           {task.subtasks.map((s) => (

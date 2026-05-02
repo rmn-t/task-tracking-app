@@ -1,0 +1,1 @@
+ALTER TABLE `tasks` ADD `status_changed_at` integer DEFAULT (unixepoch() * 1000) NOT NULL;

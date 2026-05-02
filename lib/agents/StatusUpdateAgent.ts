@@ -1,80 +1,80 @@
 import 'server-only';
 
-// todo: rework later, temp file
-
 import type { LLMClient } from '@/lib/llm/LLMClient';
 import { TaskService } from '@/lib/services/TaskService';
 import { findUser } from '@/lib/models/user';
+import { runAgentLoop } from './runtime/runAgentLoop';
+import { buildToolRegistry, type ToolRegistry } from './runtime/toolRegistry';
+import type { AgentDefinition } from './runtime/types';
+import { eventsToSteps } from './eventToStep';
 import {
   statusUpdateResultSchema,
   type AgentRunResult,
-  type AgentStep,
   type StatusUpdateResult,
 } from './types';
 
-const WEEK = 7 * 86_400_000;
-const TWO_DAYS = 2 * 86_400_000;
+const STATUS_UPDATE_SYSTEM_PROMPT = `You are STATUS-UPDATE-AGENT — you draft a Slack-style async update for an
+engineering team channel (#eng-async).
+
+You have one tool, list_tasks, with filters: status, priority, assigneeId, since (e.g. "7d"),
+staleFor (e.g. "5d"). You receive full task records; read descriptions before claiming a task is
+a blocker — don't infer from titles alone.
+
+Strategy:
+1. Check recent wins via since: "7d" on done tasks.
+2. Check what's in flight, then whether anything has gone stale (staleFor: "5d" on in-progress).
+3. Look at high-priority todos to surface what's looming.
+4. If a userId is named in the user message, lean on assigneeId filters to make the update
+   first-person where natural; otherwise write as a team-level summary.
+5. Bias toward signal: one major shipped item beats five trivial ones.
+6. Mark uninteresting or empty sections include: false — don't pad.
+
+Tone:
+- "concerned" — only if you've actually read about a real blocker.
+- "upbeat"    — clear momentum, multiple wins.
+- "neutral"   — mixed or quiet week.
+
+Each section has a short header (e.g. "Shipped this week") and a body of 1-4 short bullet lines
+or sentences. Plain text only — no markdown headers, no emoji.`;
+
+interface StatusUpdateInput {
+  userId: string;
+  userName: string | null;
+}
+
+const statusUpdateDefinition: AgentDefinition<StatusUpdateInput, StatusUpdateResult> = {
+  name: 'status-update',
+  systemPrompt: STATUS_UPDATE_SYSTEM_PROMPT,
+  outputSchema: statusUpdateResultSchema,
+  tools: ['list_tasks'],
+  buildUserMessage: ({ userId, userName }) =>
+    userName
+      ? `Draft this week's #eng-async update from ${userName}'s (assigneeId: ${userId}) perspective. Investigate the board first, then commit.`
+      : `Draft this week's #eng-async team update. Investigate the board first, then commit.`,
+};
 
 export class StatusUpdateAgent {
+  private readonly registry: ToolRegistry;
+
   constructor(
     private readonly llm: LLMClient,
-    private readonly tasks: TaskService,
-  ) {}
+    service: TaskService,
+  ) {
+    this.registry = buildToolRegistry({ service });
+  }
 
   async run(userId: string): Promise<AgentRunResult<StatusUpdateResult>> {
-    const all = await this.tasks.list();
     const user = findUser(userId);
-    const now = Date.now();
-    const mine = all.filter((t) => t.assigneeId === userId);
-
-    const steps: AgentStep[] = [
-      { kind: 'thought', text: `Pulling ${user?.name ?? userId}'s tasks (${mine.length} total).` },
-    ];
-
-    const shipped = mine.filter((t) => t.status === 'done' && now - t.updatedAt < WEEK);
-    const inflight = mine.filter((t) => t.status === 'in-progress');
-    const next = mine.filter((t) => t.status === 'todo').slice(0, 2);
-    const blockers = inflight.filter((t) => now - t.updatedAt > TWO_DAYS);
-
-    steps.push({
-      kind: 'thought',
-      text: `Shipped this week: ${shipped.length}. In-flight: ${inflight.length}. Up next: ${next.length}.`,
+    const out = await runAgentLoop({
+      llm: this.llm,
+      registry: this.registry,
+      definition: statusUpdateDefinition,
+      input: { userId, userName: user?.name ?? null },
     });
-    if (blockers.length > 0) {
-      steps.push({
-        kind: 'warn',
-        text: `${blockers.length} in-progress task(s) haven't moved in 2+ days — flagging as blocker.`,
-      });
-    }
-    steps.push({ kind: 'thought', text: 'Drafting Slack-style update — low ceremony, no marketing-speak.' });
-
-    const parts: string[] = ['Quick async update.'];
-    if (shipped.length > 0) {
-      parts.push('\n*Shipped:*\n' + shipped.map((t) => `• ${t.title} (${t.id})`).join('\n'));
-    }
-    if (inflight.length > 0) {
-      parts.push(
-        '\n*In-flight:*\n' +
-          inflight
-            .map((t) => {
-              const done = t.subtasks.filter((s) => s.done).length;
-              const total = t.subtasks.length;
-              const pct = total > 0 ? ` — ${done}/${total} subtasks` : '';
-              return `• ${t.title} (${t.id})${pct}`;
-            })
-            .join('\n'),
-      );
-    }
-    if (next.length > 0) {
-      parts.push('\n*Picking up next:*\n' + next.map((t) => `• ${t.title} (${t.id})`).join('\n'));
-    }
-    if (blockers.length > 0) {
-      const b = blockers[0];
-      parts.push(`\n*Heads up:* ${b.id} hasn't moved in 2+ days — could use a second pair of eyes.`);
-    }
-    parts.push('\nPing me if anything here blocks you.');
-
-    const result = statusUpdateResultSchema.parse({ message: parts.join('\n') });
-    return { provider: this.llm.providerName, steps, result };
+    return {
+      provider: this.llm.providerName,
+      steps: eventsToSteps(out.events),
+      result: out.result,
+    };
   }
 }

@@ -14,6 +14,6 @@ export function getLLMClient(): LLMClient {
   return _client;
 }
 
-export function isUsingMockLLM(): boolean {
-  return getLLMClient().providerName === 'mock';
+export function isAIAvailable(): boolean {
+  return !!process.env.OPENAI_API_KEY;
 }

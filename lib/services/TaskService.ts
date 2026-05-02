@@ -34,6 +34,7 @@ export class TaskService {
       assigneeId: parsed.data.assigneeId ?? null,
       createdAt: now,
       updatedAt: now,
+      statusChangedAt: now,
     });
   }
 
@@ -41,7 +42,17 @@ export class TaskService {
     const parsed = updateTaskSchema.safeParse(input);
     if (!parsed.success) throw new ValidationError(parsed.error.message);
 
-    const updated = await this.repo.update(id, parsed.data);
+    // todo: conditional update if possible to avoid 2 calls
+    const patch: Partial<Task> = { ...parsed.data };
+    if (parsed.data.status !== undefined) {
+      const existing = await this.repo.findById(id);
+      if (!existing) throw new NotFoundError(`Task ${id} not found`);
+      if (existing.status !== parsed.data.status) {
+        patch.statusChangedAt = Date.now();
+      }
+    }
+
+    const updated = await this.repo.update(id, patch);
     if (!updated) throw new NotFoundError(`Task ${id} not found`);
     return updated;
   }

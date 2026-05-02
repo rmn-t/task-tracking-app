@@ -36,9 +36,10 @@ interface AppShellProps {
   initialTasks: Task[];
   users: readonly User[];
   currentUser: User;
+  aiAvailable: boolean;
 }
 
-export function AppShell({ initialTasks, users, currentUser }: AppShellProps) {
+export function AppShell({ initialTasks, users, currentUser, aiAvailable }: AppShellProps) {
   const [tasks, setTasks] = useState<Task[]>(initialTasks);
   const [view, setView] = useState<View>('table');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
@@ -417,6 +418,7 @@ export function AppShell({ initialTasks, users, currentUser }: AppShellProps) {
             onChanged={upsertTask}
             onDeleted={removeTask}
             openAction={openTaskAction}
+            aiAvailable={aiAvailable}
           />
         )}
       </Sheet>
@@ -426,6 +428,7 @@ export function AppShell({ initialTasks, users, currentUser }: AppShellProps) {
         <AgentPanel
           tasksById={tasksById}
           currentUser={currentUser}
+          aiAvailable={aiAvailable}
           onClose={() => setAgentPanelOpen(false)}
           onOpen={(id) => {
             setAgentPanelOpen(false);

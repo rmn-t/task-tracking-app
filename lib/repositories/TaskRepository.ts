@@ -1,5 +1,5 @@
 import 'server-only';
-import { and, asc, desc, eq, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, lt, sql, type SQL } from 'drizzle-orm';
 import { tasks } from '@/lib/db/schema';
 import { TASK_PRIORITIES, type Task, type TaskStatus, type TaskPriority } from '@/lib/models/task';
 import { getDb, type DB } from '@/lib/db/client';
@@ -8,6 +8,10 @@ export interface TaskFilter {
   status?: TaskStatus | 'all';
   priority?: TaskPriority | 'all';
   assigneeId?: string | 'all';
+  /** Tasks whose status changed within the last N ms — "what's been moving recently". */
+  sinceMs?: number;
+  /** Tasks whose status hasn't changed for at least N ms — "what's been stuck". */
+  staleForMs?: number;
 }
 
 export type SortKey = 'priority' | 'createdAt' | 'updatedAt' | 'status';
@@ -64,6 +68,7 @@ export class TaskRepository {
     return result.changes > 0;
   }
 
+  // todo: review this, looks strange
   async nextId(): Promise<string> {
     const rows = this.db.select({ id: tasks.id }).from(tasks).all();
     const max = rows.reduce((m, { id }) => {
@@ -89,6 +94,12 @@ export class TaskRepository {
     if (filter.status && filter.status !== 'all') clauses.push(eq(tasks.status, filter.status));
     if (filter.priority && filter.priority !== 'all') clauses.push(eq(tasks.priority, filter.priority));
     if (filter.assigneeId && filter.assigneeId !== 'all') clauses.push(eq(tasks.assigneeId, filter.assigneeId));
+    if (filter.sinceMs !== undefined && filter.sinceMs > 0) {
+      clauses.push(gt(tasks.statusChangedAt, Date.now() - filter.sinceMs));
+    }
+    if (filter.staleForMs !== undefined && filter.staleForMs > 0) {
+      clauses.push(lt(tasks.statusChangedAt, Date.now() - filter.staleForMs));
+    }
     if (clauses.length === 0) return undefined;
     return clauses.length === 1 ? clauses[0] : and(...clauses);
   }

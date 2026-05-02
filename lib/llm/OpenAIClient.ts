@@ -76,6 +76,17 @@ function toOpenAIMessage(m: LLMMessage) {
   if (m.role === 'tool') {
     return { role: 'tool' as const, content: m.content, tool_call_id: m.toolCallId ?? '' };
   }
+  if (m.role === 'assistant' && m.toolCalls && m.toolCalls.length > 0) {
+    return {
+      role: 'assistant' as const,
+      content: m.content || null,
+      tool_calls: m.toolCalls.map((c) => ({
+        id: c.id,
+        type: 'function' as const,
+        function: { name: c.name, arguments: JSON.stringify(c.arguments) },
+      })),
+    };
+  }
   return { role: m.role, content: m.content };
 }
 

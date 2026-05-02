@@ -21,6 +21,7 @@ export const SEED_TASKS: Task[] = [
     ],
     createdAt: NOW - 2 * DAY,
     updatedAt: NOW - 3 * HOUR,
+    statusChangedAt: NOW - 1 * DAY,
   },
   {
     id: 'DEV-141',
@@ -39,6 +40,7 @@ export const SEED_TASKS: Task[] = [
     ],
     createdAt: NOW - 5 * DAY,
     updatedAt: NOW - 8 * HOUR,
+    statusChangedAt: NOW - 4 * DAY,
   },
   {
     id: 'DEV-140',
@@ -50,6 +52,7 @@ export const SEED_TASKS: Task[] = [
     subtasks: [],
     createdAt: NOW - 9 * DAY,
     updatedAt: NOW - 9 * DAY,
+    statusChangedAt: NOW - 9 * DAY,
   },
   {
     id: 'DEV-139',
@@ -62,6 +65,7 @@ export const SEED_TASKS: Task[] = [
     subtasks: [],
     createdAt: NOW - 1 * DAY,
     updatedAt: NOW - 1 * DAY,
+    statusChangedAt: NOW - 1 * DAY,
   },
   {
     id: 'DEV-138',
@@ -74,6 +78,7 @@ export const SEED_TASKS: Task[] = [
     subtasks: [],
     createdAt: NOW - 3 * DAY,
     updatedAt: NOW - 3 * DAY,
+    statusChangedAt: NOW - 3 * DAY,
   },
   {
     id: 'DEV-137',
@@ -85,6 +90,7 @@ export const SEED_TASKS: Task[] = [
     subtasks: [],
     createdAt: NOW - 6 * DAY,
     updatedAt: NOW - 6 * DAY,
+    statusChangedAt: NOW - 6 * DAY,
   },
   {
     id: 'DEV-136',
@@ -101,6 +107,7 @@ export const SEED_TASKS: Task[] = [
     ],
     createdAt: NOW - 11 * DAY,
     updatedAt: NOW - 14 * HOUR,
+    statusChangedAt: NOW - 7 * DAY,
   },
   {
     id: 'DEV-135',
@@ -112,6 +119,7 @@ export const SEED_TASKS: Task[] = [
     subtasks: [],
     createdAt: NOW - 12 * HOUR,
     updatedAt: NOW - 12 * HOUR,
+    statusChangedAt: NOW - 12 * HOUR,
   },
   {
     id: 'DEV-134',
@@ -124,6 +132,7 @@ export const SEED_TASKS: Task[] = [
     subtasks: [],
     createdAt: NOW - 8 * DAY,
     updatedAt: NOW - 8 * DAY,
+    statusChangedAt: NOW - 8 * DAY,
   },
   {
     id: 'DEV-133',
@@ -136,6 +145,7 @@ export const SEED_TASKS: Task[] = [
     subtasks: [],
     createdAt: NOW - 14 * DAY,
     updatedAt: NOW - 1 * DAY,
+    statusChangedAt: NOW - 1 * DAY,
   },
   {
     id: 'DEV-132',
@@ -147,6 +157,7 @@ export const SEED_TASKS: Task[] = [
     subtasks: [],
     createdAt: NOW - 10 * DAY,
     updatedAt: NOW - 2 * DAY,
+    statusChangedAt: NOW - 2 * DAY,
   },
   {
     id: 'DEV-131',
@@ -159,5 +170,6 @@ export const SEED_TASKS: Task[] = [
     subtasks: [],
     createdAt: NOW - 16 * DAY,
     updatedAt: NOW - 4 * DAY,
+    statusChangedAt: NOW - 4 * DAY,
   },
 ];

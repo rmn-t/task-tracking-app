@@ -27,11 +27,12 @@ export const taskSchema = z.object({
   subtasks: z.array(subtaskSchema),
   createdAt: z.number(),
   updatedAt: z.number(),
+  statusChangedAt: z.number(),
 });
 
 // todo: review fields and defaults
 export const createTaskSchema = taskSchema
-  .omit({ id: true, createdAt: true, updatedAt: true })
+  .omit({ id: true, createdAt: true, updatedAt: true, statusChangedAt: true })
   .extend({
     description: z.string().max(4000).default(''),
     status: taskStatusSchema.default('todo'),

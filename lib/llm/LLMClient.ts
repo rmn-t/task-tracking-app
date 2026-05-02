@@ -3,7 +3,10 @@ export type LLMRole = 'system' | 'user' | 'assistant' | 'tool';
 export interface LLMMessage {
   role: LLMRole;
   content: string;
+  /** Set on `tool` role messages — references the assistant's tool call by id. */
   toolCallId?: string;
+  /** Set on `assistant` role messages that issued tool calls (no content in that case). */
+  toolCalls?: LLMToolCall[];
 }
 
 export interface LLMTool {

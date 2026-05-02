@@ -13,6 +13,10 @@ export const tasks = sqliteTable('tasks', {
     .$type<Subtask[]>()
     .notNull()
     .default(sql`'[]'`),
+  // todo: review for consistency and might need to change this
   createdAt: integer('created_at').notNull(),
   updatedAt: integer('updated_at').notNull(),
+  statusChangedAt: integer('status_changed_at')
+    .notNull()
+    .default(sql`(unixepoch() * 1000)`),
 });

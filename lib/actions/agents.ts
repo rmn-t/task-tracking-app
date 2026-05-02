@@ -1,7 +1,5 @@
 'use server';
 
-// todo: rework later, temp file
-
 import { getTaskService } from '@/lib/services/factory';
 import { getLLMClient } from '@/lib/llm/factory';
 import { PrioritizationAgent } from '@/lib/agents/PrioritizationAgent';
