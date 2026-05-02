@@ -68,6 +68,10 @@ export class TaskRepository {
     return result.changes > 0;
   }
 
+  async deleteAll(): Promise<void> {
+    this.db.delete(tasks).run();
+  }
+
   // todo: review this, looks strange
   async nextId(): Promise<string> {
     const rows = this.db.select({ id: tasks.id }).from(tasks).all();

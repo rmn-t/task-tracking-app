@@ -15,7 +15,7 @@ export const USERS: readonly User[] = [
 
 const USER_BY_ID = new Map(USERS.map(u => [u.id, u]));
 
-export function findUser(id: string | null | undefined): User | null {
+export function findNullableUser(id: string | null | undefined): User | null {
   if (!id) return null;
   return USER_BY_ID.get(id) ?? null;
 }

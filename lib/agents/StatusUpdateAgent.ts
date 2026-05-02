@@ -2,7 +2,7 @@ import 'server-only';
 
 import type { LLMClient } from '@/lib/llm/LLMClient';
 import { TaskService } from '@/lib/services/TaskService';
-import { findUser } from '@/lib/models/user';
+import { findNullableUser } from '@/lib/models/user';
 import { runAgentLoop } from './runtime/runAgentLoop';
 import { buildToolRegistry, type ToolRegistry } from './runtime/toolRegistry';
 import type { AgentDefinition } from './runtime/types';
@@ -64,7 +64,7 @@ export class StatusUpdateAgent {
   }
 
   async run(userId: string): Promise<AgentRunResult<StatusUpdateResult>> {
-    const user = findUser(userId);
+    const user = findNullableUser(userId);
     const out = await runAgentLoop({
       llm: this.llm,
       registry: this.registry,

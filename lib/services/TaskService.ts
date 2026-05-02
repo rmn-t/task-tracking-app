@@ -1,8 +1,6 @@
 import 'server-only';
 import { TaskRepository, type TaskListOptions } from '@/lib/repositories/TaskRepository';
 import {
-  createTaskSchema,
-  updateTaskSchema,
   type CreateTaskInput,
   type UpdateTaskInput,
   type Task,
@@ -23,15 +21,12 @@ export class TaskService {
   }
 
   async create(input: CreateTaskInput): Promise<Task> {
-    const parsed = createTaskSchema.safeParse(input);
-    if (!parsed.success) throw new ValidationError(parsed.error.message);
-
     const id = await this.repo.nextId();
     const now = Date.now();
     return this.repo.insert({
       id,
-      ...parsed.data,
-      assigneeId: parsed.data.assigneeId ?? null,
+      ...input,
+      assigneeId: input.assigneeId ?? null,
       createdAt: now,
       updatedAt: now,
       statusChangedAt: now,
@@ -39,15 +34,12 @@ export class TaskService {
   }
 
   async update(id: string, input: UpdateTaskInput): Promise<Task> {
-    const parsed = updateTaskSchema.safeParse(input);
-    if (!parsed.success) throw new ValidationError(parsed.error.message);
-
     // todo: conditional update if possible to avoid 2 calls
-    const patch: Partial<Task> = { ...parsed.data };
-    if (parsed.data.status !== undefined) {
+    const patch: Partial<Task> = { ...input };
+    if (input.status !== undefined) {
       const existing = await this.repo.findById(id);
       if (!existing) throw new NotFoundError(`Task ${id} not found`);
-      if (existing.status !== parsed.data.status) {
+      if (existing.status !== input.status) {
         patch.statusChangedAt = Date.now();
       }
     }
@@ -60,6 +52,32 @@ export class TaskService {
   async delete(id: string): Promise<void> {
     const ok = await this.repo.delete(id);
     if (!ok) throw new NotFoundError(`Task ${id} not found`);
+  }
+
+  async addSubtasks(id: string, titles: string[]): Promise<Task> {
+    const task = await this.get(id);
+    const cleaned = titles.map((t) => t.trim()).filter(Boolean);
+    if (cleaned.length === 0) {
+      throw new ValidationError('No valid subtask titles provided');
+    }
+    const stamp = Date.now();
+    const newSubs = cleaned.map((title, i) => ({
+      id: `ai-${stamp}-${i}`,
+      title,
+      done: false,
+    }));
+    return this.update(id, { subtasks: [...task.subtasks, ...newSubs] });
+  }
+
+  async toggleSubtask(id: string, subtaskId: string): Promise<Task> {
+    const task = await this.get(id);
+    if (!task.subtasks.some((s) => s.id === subtaskId)) {
+      throw new NotFoundError(`Subtask ${subtaskId} not found`);
+    }
+    const subtasks = task.subtasks.map((s) =>
+      s.id === subtaskId ? { ...s, done: !s.done } : s,
+    );
+    return this.update(id, { subtasks });
   }
 
   stats() {

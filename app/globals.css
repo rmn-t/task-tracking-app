@@ -220,7 +220,7 @@ body {
 /* Sheet (right panel) */
 .sheet-overlay { position: fixed; inset: 0; background: oklch(0 0 0 / 0.4); z-index: 50; animation: fadeIn 0.15s; }
 .sheet {
-  position: fixed; right: 0; top: 0; bottom: 0; width: 480px;
+  position: fixed; right: 0; top: 0; bottom: 0; width: var(--sheet-width, 480px);
   background: var(--card); border-left: 1px solid var(--border);
   z-index: 51; display: flex; flex-direction: column;
   box-shadow: var(--shadow-lg);
@@ -235,7 +235,7 @@ body {
 .dialog {
   background: var(--card); border-radius: 12px;
   box-shadow: var(--shadow-lg);
-  width: 540px; max-width: 92vw; max-height: 88vh;
+  width: var(--dialog-width, 540px); max-width: 92vw; max-height: 88vh;
   display: flex; flex-direction: column;
   border: 1px solid var(--border);
   animation: pop 0.18s ease-out;
@@ -250,6 +250,7 @@ body {
   border-radius: 8px; box-shadow: var(--shadow-md);
   padding: 4px; animation: pop 0.12s ease-out;
 }
+.dropdown-menu[data-align="left"] { left: 0; right: auto; }
 .dropdown-item {
   display: flex; align-items: center; gap: 8px;
   width: 100%; padding: 7px 10px; height: 32px;
@@ -260,6 +261,95 @@ body {
 .dropdown-item:hover { background: var(--secondary); }
 .dropdown-item.destructive { color: var(--destructive); }
 .dropdown-sep { height: 1px; background: var(--border); margin: 4px 0; }
+
+/* Tooltip */
+@layer components {
+  .tooltip-wrap { position: relative; display: inline-flex; }
+}
+.tooltip {
+  position: absolute;
+  z-index: 70;
+  min-width: 240px;
+  max-width: 320px;
+  padding: 9px 11px;
+  background: var(--foreground);
+  color: var(--background);
+  font-size: 12px; line-height: 1.45;
+  border-radius: 7px;
+  box-shadow: var(--shadow-md);
+  pointer-events: none;
+  white-space: normal;
+}
+.tooltip[data-placement="bottom"] { top: calc(100% + 8px); }
+.tooltip[data-placement="top"] { bottom: calc(100% + 8px); }
+.tooltip[data-align="start"] { left: 0; }
+.tooltip[data-align="end"] { right: 0; }
+.tooltip[data-align="center"] { left: 50%; transform: translateX(-50%); }
+.tooltip::before {
+  content: '';
+  position: absolute;
+  width: 8px; height: 8px;
+  background: inherit;
+  transform: rotate(45deg);
+}
+.tooltip[data-placement="bottom"]::before { top: -3px; }
+.tooltip[data-placement="top"]::before { bottom: -3px; }
+.tooltip[data-align="start"]::before { left: 12px; }
+.tooltip[data-align="end"]::before { right: 12px; }
+.tooltip[data-align="center"]::before { left: 50%; margin-left: -4px; }
+.tooltip { animation: tooltip-pop 0.14s ease-out; }
+.tooltip[data-align="center"] { animation: tooltip-fade 0.14s ease-out; }
+@keyframes tooltip-pop { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes tooltip-fade { from { opacity: 0; } to { opacity: 1; } }
+
+.tooltip-heading {
+  font-size: 10.5px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.05em;
+  opacity: 0.65;
+  margin-bottom: 7px;
+}
+.tooltip-list {
+  list-style: none; padding: 0; margin: 0;
+  display: flex; flex-direction: column; gap: 4px;
+  font-size: 12px;
+}
+.tooltip-list li { display: flex; align-items: center; gap: 7px; }
+.tooltip-list li::before {
+  content: ''; width: 3px; height: 3px;
+  border-radius: 50%; background: currentColor; opacity: 0.55;
+  flex-shrink: 0;
+}
+.tooltip-code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  background: oklch(from currentColor l c h / 0.15);
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+.tooltip-hint {
+  font-size: 11px;
+  opacity: 0.65;
+  padding-top: 7px;
+  margin-top: 7px;
+  border-top: 1px solid oklch(from currentColor l c h / 0.18);
+}
+
+/* Search help icon button */
+.search-help {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px;
+  background: transparent; border: none; padding: 0;
+  color: var(--muted-foreground);
+  cursor: help;
+  border-radius: 4px;
+  transition: color 0.12s, background 0.12s;
+}
+.search-help:hover { color: var(--foreground); background: var(--muted); }
+.search-help:focus-visible {
+  outline: none;
+  color: var(--foreground);
+  box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--ring);
+}
 
 /* AI sparkle animation */
 @keyframes sparkle {
@@ -292,9 +382,12 @@ body {
 
 /* Avatar */
 .avatar {
-  width: 22px; height: 22px; border-radius: 50%;
+  width: var(--avatar-size, 22px); height: var(--avatar-size, 22px);
+  background: var(--avatar-bg, var(--muted-foreground));
+  font-size: var(--avatar-font, 10px);
+  border-radius: 50%;
   display: inline-flex; align-items: center; justify-content: center;
-  font-size: 10px; font-weight: 600; color: white;
+  font-weight: 600; color: white;
   border: 1.5px solid var(--card);
 }
 .avatar-stack { display: inline-flex; }
@@ -306,3 +399,50 @@ body {
   border: 1px solid oklch(from var(--ai) l c h / 0.25);
   border-radius: 12px;
 }
+
+/* Brand mark (top-left logo box) */
+.brand-logo {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; border-radius: 7px; color: white;
+  background: linear-gradient(135deg, var(--ai) 0%, oklch(0.4 0.18 285) 100%);
+}
+
+/* kbd badge inside colored buttons (inverse on solid bg) */
+.btn-ai .kbd {
+  background: rgb(255 255 255 / 0.18);
+  border-color: rgb(255 255 255 / 0.25);
+  color: white;
+}
+.btn-primary .kbd {
+  background: rgb(255 255 255 / 0.15);
+  border-color: rgb(255 255 255 / 0.2);
+  color: rgb(255 255 255 / 0.85);
+}
+
+/* Bulk-actions toolbar chip */
+.bulk-action-bar { border: 1px solid oklch(from var(--ai) l c h / 0.2); }
+
+/* Agent panel header gradient */
+.agent-panel-header {
+  background: linear-gradient(180deg, var(--ai-soft) 0%, var(--card) 100%);
+}
+
+/* Dashed AI divider used between agent run sections */
+.ai-divider-top { border-top: 1px dashed oklch(from var(--ai) l c h / 0.3); }
+
+/* Kanban column status icon colors */
+.status-icon-todo { color: var(--muted-foreground); }
+.status-icon-in-progress { color: oklch(0.55 0.13 240); }
+.status-icon-done { color: oklch(0.55 0.13 155); }
+
+/* Theme toggle (TweaksPanel) — active state */
+.btn-theme[data-active="true"] { border-color: var(--ai); }
+
+/* Table column widths */
+.col-id { width: 88px; }
+.col-status { width: 130px; }
+.col-priority { width: 110px; }
+.col-assignee { width: 130px; }
+.col-subtasks { width: 100px; }
+.col-createdAt { width: 100px; }
+.col-actions { width: 44px; }

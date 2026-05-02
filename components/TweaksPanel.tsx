@@ -57,18 +57,18 @@ export function TweaksPanel({ onResetSeed }: { onResetSeed: () => void }) {
             <div className="flex gap-1.5">
               <button
                 type="button"
-                className="btn btn-outline btn-sm flex-1"
+                className="btn btn-outline btn-theme btn-sm flex-1"
+                data-active={theme === 'light'}
                 onClick={() => setThemeAndPersist('light')}
-                style={theme === 'light' ? { borderColor: 'var(--ai)' } : undefined}
               >
                 <Sun size={12} />
                 Light
               </button>
               <button
                 type="button"
-                className="btn btn-outline btn-sm flex-1"
+                className="btn btn-outline btn-theme btn-sm flex-1"
+                data-active={theme === 'dark'}
                 onClick={() => setThemeAndPersist('dark')}
-                style={theme === 'dark' ? { borderColor: 'var(--ai)' } : undefined}
               >
                 <Moon size={12} />
                 Dark

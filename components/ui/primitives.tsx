@@ -4,10 +4,12 @@ import {
   cloneElement,
   isValidElement,
   type CSSProperties,
+  type FocusEvent,
   type MouseEvent,
   type ReactElement,
   type ReactNode,
   useEffect,
+  useId,
   useRef,
   useState,
 } from 'react';
@@ -26,12 +28,13 @@ import { PRIORITY_LABEL, STATUS_LABEL } from '@/lib/ui/labels';
 
 export function Avatar({ user, size = 22 }: { user: User | null | undefined; size?: number }) {
   if (!user) return null;
+  const vars = {
+    '--avatar-size': `${size}px`,
+    '--avatar-bg': user.color,
+    '--avatar-font': size <= 22 ? '10px' : '12px',
+  } as CSSProperties;
   return (
-    <span
-      className="avatar"
-      style={{ width: size, height: size, background: user.color, fontSize: size <= 22 ? 10 : 12 }}
-      title={user.name}
-    >
+    <span className="avatar" style={vars} title={user.name}>
       {user.initials}
     </span>
   );
@@ -107,7 +110,7 @@ export function Dropdown({ trigger, children, align = 'right' }: DropdownProps) 
       {open && (
         <div
           className="dropdown-menu"
-          style={align === 'left' ? { left: 0, right: 'auto' } : undefined}
+          data-align={align}
           onClick={() => setOpen(false)}
         >
           {children}
@@ -140,6 +143,91 @@ export function DropdownSeparator() {
   return <div className="dropdown-sep" />;
 }
 
+interface TooltipTriggerProps {
+  onMouseEnter?: (e: MouseEvent) => void;
+  onMouseLeave?: (e: MouseEvent) => void;
+  onFocus?: (e: FocusEvent) => void;
+  onBlur?: (e: FocusEvent) => void;
+  'aria-describedby'?: string;
+}
+
+interface TooltipProps {
+  content: ReactNode;
+  children: ReactElement<TooltipTriggerProps>;
+  placement?: 'top' | 'bottom';
+  align?: 'start' | 'center' | 'end';
+  delay?: number;
+  className?: string;
+}
+
+export function Tooltip({
+  content,
+  children,
+  placement = 'bottom',
+  align = 'center',
+  delay = 150,
+  className,
+}: TooltipProps) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const timer = useRef<number | null>(null);
+
+  const clearTimer = () => {
+    if (timer.current !== null) {
+      window.clearTimeout(timer.current);
+      timer.current = null;
+    }
+  };
+  const show = () => {
+    clearTimer();
+    timer.current = window.setTimeout(() => setOpen(true), delay);
+  };
+  const hide = () => {
+    clearTimer();
+    setOpen(false);
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open]);
+
+  useEffect(() => clearTimer, []);
+
+  const trigger = isValidElement<TooltipTriggerProps>(children)
+    ? cloneElement<TooltipTriggerProps>(children, {
+        onMouseEnter: show,
+        onMouseLeave: hide,
+        onFocus: show,
+        onBlur: hide,
+        'aria-describedby': open ? id : undefined,
+      })
+    : children;
+
+  const wrapClass = `tooltip-wrap${className ? ` ${className}` : ''}`;
+
+  return (
+    <span className={wrapClass}>
+      {trigger}
+      {open && (
+        <span
+          id={id}
+          role="tooltip"
+          className="tooltip"
+          data-placement={placement}
+          data-align={align}
+        >
+          {content}
+        </span>
+      )}
+    </span>
+  );
+}
+
 interface OverlayProps {
   open: boolean;
   onClose: () => void;
@@ -161,10 +249,10 @@ export function Dialog({ open, onClose, children, width }: OverlayProps & { widt
   }, [open, onClose]);
 
   if (!open) return null;
-  const style: CSSProperties | undefined = width ? { width } : undefined;
+  const vars = width ? ({ '--dialog-width': `${width}px` } as CSSProperties) : undefined;
   return (
     <div className="dialog-overlay" onClick={onClose}>
-      <div className="dialog" style={style} onClick={(e) => e.stopPropagation()}>
+      <div className="dialog" style={vars} onClick={(e) => e.stopPropagation()}>
         {children}
       </div>
     </div>
@@ -182,10 +270,11 @@ export function Sheet({ open, onClose, children, width = 480 }: OverlayProps & {
   }, [open, onClose]);
 
   if (!open) return null;
+  const vars = { '--sheet-width': `${width}px` } as CSSProperties;
   return (
     <>
       <div className="sheet-overlay" onClick={onClose} />
-      <div className="sheet" style={{ width }}>
+      <div className="sheet" style={vars}>
         {children}
       </div>
     </>

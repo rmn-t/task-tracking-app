@@ -88,7 +88,7 @@ export function TableView({
               {HEADERS.map((h) => (
                 <th
                   key={h.key}
-                  style={h.w ? { width: h.w } : undefined}
+                  className={h.w ? `col-${h.key}` : undefined}
                   onClick={() => h.sortable !== false && toggleSort(h.key as SortKey)}
                 >
                   <span className="inline-flex items-center gap-1">

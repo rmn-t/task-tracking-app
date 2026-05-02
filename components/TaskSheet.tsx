@@ -24,13 +24,7 @@ import {
   StatusBadge,
 } from '@/components/ui/primitives';
 import { formatDate, formatRelative } from '@/lib/ui/labels';
-import {
-  addSubtasksAction,
-  deleteTaskAction,
-  toggleSubtaskAction,
-  updateTaskAction,
-} from '@/lib/actions/tasks';
-import { runDecompositionAction } from '@/lib/actions/agents';
+import { agentClient, taskClient } from '@/lib/client';
 import type { AgentRunResult, AgentStep, DecompositionResult } from '@/lib/agents/types';
 import { useStepReveal } from '@/components/ui/useStepReveal';
 
@@ -88,15 +82,16 @@ export function TaskSheet({
     setError(null);
     setRun(null);
     setChosen({});
-    const res = await runDecompositionAction(task.id, withAnswers);
-    setRunning(false);
-    if (!res.ok) {
-      setError(res.error);
-      return;
-    }
-    setRun(res.data);
-    if (res.data.result.kind === 'questions') {
-      setAnswers(new Array(res.data.result.questions.length).fill(''));
+    try {
+      const data = await agentClient.decompose(task.id, withAnswers);
+      setRunning(false);
+      setRun(data);
+      if (data.result.kind === 'questions') {
+        setAnswers(new Array(data.result.questions.length).fill(''));
+      }
+    } catch (e) {
+      setRunning(false);
+      setError(e instanceof Error ? e.message : 'Unknown error');
     }
   };
 
@@ -108,59 +103,65 @@ export function TaskSheet({
     if (!run || run.result.kind !== 'subtasks') return;
     const titles = run.result.subtasks.filter((_, i) => chosen[i] !== false);
     startTransition(async () => {
-      const res = await addSubtasksAction(task.id, titles);
-      if (res.ok) {
-        onChanged(res.data);
+      try {
+        const updated = await taskClient.addSubtasks(task.id, titles);
+        onChanged(updated);
         setRun(null);
         setChosen({});
-      } else {
-        setError(res.error);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Unknown error');
       }
     });
   };
 
   const save = () => {
     startTransition(async () => {
-      const res = await updateTaskAction(task.id, {
-        title: draft.title,
-        description: draft.description,
-        status: draft.status,
-        priority: draft.priority,
-        assigneeId: draft.assigneeId,
-      });
-      if (res.ok) {
-        onChanged(res.data);
+      try {
+        const updated = await taskClient.update(task.id, {
+          title: draft.title,
+          description: draft.description,
+          status: draft.status,
+          priority: draft.priority,
+          assigneeId: draft.assigneeId,
+        });
+        onChanged(updated);
         setEditing(false);
-      } else {
-        setError(res.error);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Unknown error');
       }
     });
   };
 
   const updateField = <K extends keyof Task>(key: K, value: Task[K]) => {
     startTransition(async () => {
-      const res = await updateTaskAction(task.id, { [key]: value });
-      if (res.ok) onChanged(res.data);
-      else setError(res.error);
+      try {
+        const updated = await taskClient.update(task.id, { [key]: value });
+        onChanged(updated);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Unknown error');
+      }
     });
   };
 
   const toggleSub = (sid: string) => {
     startTransition(async () => {
-      const res = await toggleSubtaskAction(task.id, sid);
-      if (res.ok) onChanged(res.data);
-      else setError(res.error);
+      try {
+        const updated = await taskClient.toggleSubtask(task.id, sid);
+        onChanged(updated);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Unknown error');
+      }
     });
   };
 
   const onDelete = () => {
     startTransition(async () => {
-      const res = await deleteTaskAction(task.id);
-      if (res.ok) {
+      try {
+        await taskClient.remove(task.id);
         onDeleted(task.id);
         onClose();
-      } else {
-        setError(res.error);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Unknown error');
       }
     });
   };
@@ -383,10 +384,7 @@ export function TaskSheet({
             </div>
 
             {run && reveal.done && run.result.kind === 'questions' && (
-              <div
-                className="ai-step mt-3 pt-3"
-                style={{ borderTop: '1px dashed oklch(from var(--ai) l c h / 0.3)' }}
-              >
+              <div className="ai-step ai-divider-top mt-3 pt-3">
                 <div className="mb-2 text-[12.5px] font-medium">Clarifying questions</div>
                 <div className="flex flex-col gap-2.5">
                   {run.result.questions.map((q, i) => (
@@ -418,10 +416,7 @@ export function TaskSheet({
             )}
 
             {run && reveal.done && run.result.kind === 'subtasks' && (
-              <div
-                className="ai-step mt-3 pt-3"
-                style={{ borderTop: '1px dashed oklch(from var(--ai) l c h / 0.3)' }}
-              >
+              <div className="ai-step ai-divider-top mt-3 pt-3">
                 <div className="mb-2 text-[12.5px] font-medium">
                   Proposed subtasks — pick which to keep
                 </div>

@@ -8,12 +8,6 @@ import { STATUS_LABEL, formatRelative } from '@/lib/ui/labels';
 
 const COLUMNS: TaskStatus[] = ['todo', 'in-progress', 'done'];
 
-const STATUS_ICON_COLOR: Record<TaskStatus, string> = {
-  todo: 'var(--muted-foreground)',
-  'in-progress': 'oklch(0.55 0.13 240)',
-  done: 'oklch(0.55 0.13 155)',
-};
-
 export function KanbanView({
   tasks,
   users,
@@ -36,7 +30,7 @@ export function KanbanView({
           <div key={status} className="kanban-col">
             <div className="kanban-col-header">
               <div className="kanban-col-title">
-                <StatusIcon size={14} style={{ color: STATUS_ICON_COLOR[status] }} />
+                <StatusIcon size={14} className={`status-icon-${status}`} />
                 {STATUS_LABEL[status]}
                 <span className="kanban-col-count">{colTasks.length}</span>
               </div>

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
 import {
   ArrowUpDown,
+  HelpCircle,
   Kanban,
   Layers,
   Plus,
@@ -13,7 +14,7 @@ import {
 } from 'lucide-react';
 import type { Task, TaskPriority, TaskStatus } from '@/lib/models/task';
 import type { User } from '@/lib/models/user';
-import { Avatar, Dropdown, DropdownItem, Sheet } from '@/components/ui/primitives';
+import { Avatar, Dropdown, DropdownItem, Sheet, Tooltip } from '@/components/ui/primitives';
 import { TableView, type SortKey, type SortState } from '@/components/TableView';
 import { KanbanView } from '@/components/KanbanView';
 import { TaskSheet } from '@/components/TaskSheet';
@@ -21,11 +22,7 @@ import { NewTaskDialog } from '@/components/NewTaskDialog';
 import { AgentPanel } from '@/components/AgentPanel';
 import { TweaksPanel } from '@/components/TweaksPanel';
 import { PRIORITY_RANK } from '@/lib/ui/labels';
-import {
-  deleteTaskAction,
-  resetSeedAction,
-  updateTaskAction,
-} from '@/lib/actions/tasks';
+import { seedClient, taskClient } from '@/lib/client';
 
 type View = 'table' | 'kanban';
 type StatusFilter = TaskStatus | 'all';
@@ -117,22 +114,30 @@ export function AppShell({ initialTasks, users, currentUser, aiAvailable }: AppS
 
   const onUpdateTask = (id: string, patch: Partial<Task>) => {
     startTransition(async () => {
-      const res = await updateTaskAction(id, {
-        title: patch.title,
-        description: patch.description,
-        status: patch.status,
-        priority: patch.priority,
-        assigneeId: patch.assigneeId,
-        subtasks: patch.subtasks,
-      });
-      if (res.ok) upsertTask(res.data);
+      try {
+        const updated = await taskClient.update(id, {
+          title: patch.title,
+          description: patch.description,
+          status: patch.status,
+          priority: patch.priority,
+          assigneeId: patch.assigneeId,
+          subtasks: patch.subtasks,
+        });
+        upsertTask(updated);
+      } catch (e) {
+        console.error('[updateTask]', e);
+      }
     });
   };
 
   const onDeleteTask = (id: string) => {
     startTransition(async () => {
-      const res = await deleteTaskAction(id);
-      if (res.ok) removeTask(id);
+      try {
+        await taskClient.remove(id);
+        removeTask(id);
+      } catch (e) {
+        console.error('[deleteTask]', e);
+      }
     });
   };
 
@@ -158,21 +163,28 @@ export function AppShell({ initialTasks, users, currentUser, aiAvailable }: AppS
 
   const onResetSeed = () => {
     startTransition(async () => {
-      const res = await resetSeedAction();
-      if (res.ok) {
+      try {
+        await seedClient.reset();
         setTasks([]);
         setOpenTaskId(null);
         setSelected([]);
         setTimeout(() => location.reload(), 50);
+      } catch (e) {
+        console.error('[resetSeed]', e);
       }
     });
   };
 
   // Keyboard shortcuts
+  const overlayOpen = newTaskOpen || agentPanelOpen || openTaskId !== null;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (overlayOpen) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (target?.isContentEditable) return;
       if (e.key === 'c') {
         e.preventDefault();
         setNewTaskOpen(true);
@@ -192,17 +204,14 @@ export function AppShell({ initialTasks, users, currentUser, aiAvailable }: AppS
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [overlayOpen]);
 
   return (
     <div className="flex min-h-screen flex-col">
       {/* Top nav */}
       <header className="bg-card sticky top-0 z-20 flex h-14 items-center gap-4 border-b border-border px-6">
         <div className="flex items-center gap-2.5">
-          <div
-            className="inline-flex h-7 w-7 items-center justify-center rounded-[7px] text-white"
-            style={{ background: 'linear-gradient(135deg, var(--ai) 0%, oklch(0.4 0.18 285) 100%)' }}
-          >
+          <div className="brand-logo">
             <Layers size={15} />
           </div>
           <div>
@@ -222,11 +231,35 @@ export function AppShell({ initialTasks, users, currentUser, aiAvailable }: AppS
           />
           <input
             id="search-input"
-            className="input pl-[30px]! pr-9!"
+            className="input pl-[30px]! pr-[58px]!"
             placeholder="Search tasks…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
+          <Tooltip
+            placement="bottom"
+            align="end"
+            className="absolute right-8 top-1/2 -translate-y-1/2"
+            content={
+              <>
+                <div className="tooltip-heading">What search matches</div>
+                <ul className="tooltip-list">
+                  <li>Title</li>
+                  <li>
+                    Task ID (e.g. <span className="tooltip-code">TASK-014</span>)
+                  </li>
+                  <li>Description</li>
+                </ul>
+                <div className="tooltip-hint">
+                  Use the filters for status, priority, or assignee.
+                </div>
+              </>
+            }
+          >
+            <button type="button" className="search-help" aria-label="Search help">
+              <HelpCircle size={13} />
+            </button>
+          </Tooltip>
           <span className="kbd absolute right-2 top-1/2 -translate-y-1/2">S</span>
         </div>
 
@@ -250,29 +283,12 @@ export function AppShell({ initialTasks, users, currentUser, aiAvailable }: AppS
               <button type="button" className="btn btn-ai" onClick={() => setAgentPanelOpen(true)}>
                 <Sparkles size={13} />
                 Ask agent
-                <span
-                  className="kbd ml-0.5 text-white"
-                  style={{
-                    background: 'rgba(255,255,255,0.18)',
-                    borderColor: 'rgba(255,255,255,0.25)',
-                  }}
-                >
-                  A
-                </span>
+                <span className="kbd ml-0.5">A</span>
               </button>
               <button type="button" className="btn btn-primary" onClick={() => setNewTaskOpen(true)}>
                 <Plus size={13} />
                 Create task
-                <span
-                  className="kbd ml-0.5"
-                  style={{
-                    background: 'rgba(255,255,255,0.15)',
-                    borderColor: 'rgba(255,255,255,0.2)',
-                    color: 'rgba(255,255,255,0.85)',
-                  }}
-                >
-                  C
-                </span>
+                <span className="kbd ml-0.5">C</span>
               </button>
             </div>
           </div>
@@ -358,10 +374,7 @@ export function AppShell({ initialTasks, users, currentUser, aiAvailable }: AppS
             <div className="flex-1" />
 
             {selected.length > 0 && (
-              <div
-                className="bg-ai-soft flex h-8 items-center gap-2 rounded-lg px-3"
-                style={{ border: '1px solid oklch(from var(--ai) l c h / 0.2)' }}
-              >
+              <div className="bg-ai-soft bulk-action-bar flex h-8 items-center gap-2 rounded-lg px-3">
                 <span className="text-ai-foreground text-[12.5px] font-medium">
                   {selected.length} selected
                 </span>

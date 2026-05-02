@@ -19,10 +19,7 @@ import type { Task } from '@/lib/models/task';
 import type { User } from '@/lib/models/user';
 import { PriorityBadge, StatusBadge } from '@/components/ui/primitives';
 import { useStepReveal } from '@/components/ui/useStepReveal';
-import {
-  runPrioritizationAction,
-  runStatusUpdateAction,
-} from '@/lib/actions/agents';
+import { agentClient } from '@/lib/client';
 import type {
   AgentRunResult,
   AgentStep,
@@ -75,16 +72,18 @@ export function AgentPanel({
     setRun(null);
     setError(null);
     setRunning(true);
-    if (id === 'prioritize') {
-      const res = await runPrioritizationAction();
+    try {
+      if (id === 'prioritize') {
+        const data = await agentClient.prioritize();
+        setRun({ kind: 'prioritize', data });
+      } else {
+        const data = await agentClient.statusUpdate(currentUser.id);
+        setRun({ kind: 'standup', data });
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Unknown error');
+    } finally {
       setRunning(false);
-      if (res.ok) setRun({ kind: 'prioritize', data: res.data });
-      else setError(res.error);
-    } else {
-      const res = await runStatusUpdateAction(currentUser.id);
-      setRunning(false);
-      if (res.ok) setRun({ kind: 'standup', data: res.data });
-      else setError(res.error);
     }
   };
 
@@ -100,10 +99,7 @@ export function AgentPanel({
 
   return (
     <>
-      <div
-        className="flex items-center gap-2.5 border-b border-border px-[18px] py-3.5"
-        style={{ background: 'linear-gradient(180deg, var(--ai-soft) 0%, var(--card) 100%)' }}
-      >
+      <div className="agent-panel-header flex items-center gap-2.5 border-b border-border px-[18px] py-3.5">
         <div className="bg-ai inline-flex h-7 w-7 items-center justify-center rounded-[7px] text-white">
           <Bot size={16} />
         </div>

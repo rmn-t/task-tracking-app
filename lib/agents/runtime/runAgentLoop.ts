@@ -16,19 +16,13 @@ export interface RunAgentLoopOptions<TInput, TResult> {
   registry: ToolRegistry;
   definition: AgentDefinition<TInput, TResult>;
   input: TInput;
-  /** Optional live-event hook — same array also returned at the end. */
-  onEvent?: (event: AgentEvent<TResult>) => void;
 }
 
 export async function runAgentLoop<TInput, TResult>(
   opts: RunAgentLoopOptions<TInput, TResult>,
 ): Promise<AgentLoopResult<TResult>> {
-  const { llm, registry, definition, input, onEvent } = opts;
+  const { llm, registry, definition, input } = opts;
   const events: AgentEvent<TResult>[] = [];
-  const emit = (e: AgentEvent<TResult>) => {
-    events.push(e);
-    onEvent?.(e);
-  };
 
   const tools: LLMTool[] = definition.tools.map((name) => {
     const entry = registry[name];
@@ -67,20 +61,20 @@ export async function runAgentLoop<TInput, TResult>(
       });
 
       for (const call of r.toolCalls) {
-        const entry = registry[call.name as ToolName];
-        if (!entry) {
+        const funcToCall = registry[call.name as ToolName];
+        if (!funcToCall) {
           throw new LLMError(
             `agent ${definition.name} requested unknown tool "${call.name}"`,
           );
         }
-        const parsed = entry.definition.argsSchema.safeParse(call.arguments);
+        const parsed = funcToCall.definition.argsSchema.safeParse(call.arguments);
         if (!parsed.success) {
           throw new LLMError(
             `agent ${definition.name} called ${call.name} with invalid args: ${parsed.error.message}`,
           );
         }
         const argsLabel = formatArgs(parsed.data as Record<string, unknown>);
-        emit({
+        events.push({
           type: 'tool_call',
           id: call.id,
           name: call.name as ToolName,
@@ -88,9 +82,9 @@ export async function runAgentLoop<TInput, TResult>(
           argsLabel,
         });
 
-        const result = await entry.executor(parsed.data);
-        const summary = entry.definition.summarize(result);
-        emit({
+        const result = await funcToCall.executor(parsed.data);
+        const summary = funcToCall.definition.summarize(result);
+        events.push({
           type: 'tool_result',
           id: call.id,
           name: call.name as ToolName,
@@ -122,7 +116,7 @@ export async function runAgentLoop<TInput, TResult>(
       );
     }
     const final = validated.data as TResult;
-    emit({ type: 'final', result: final });
+    events.push({ type: 'final', result: final });
     return { events, result: final, transcript: messages };
   }
 

@@ -20,7 +20,7 @@ export class OpenAIClient implements LLMClient {
 
   constructor(opts: OpenAIClientOptions) {
     this.client = new OpenAI({ apiKey: opts.apiKey });
-    this.model = opts.model ?? process.env.OPENAI_MODEL ?? 'gpt-4o-mini';
+    this.model = opts.model ?? process.env.OPENAI_MODEL ?? 'gpt-5.4-nano';
   }
 
   async chat(opts: LLMChatOptions): Promise<LLMChatResult> {

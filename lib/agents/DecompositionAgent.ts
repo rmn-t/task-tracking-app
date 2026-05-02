@@ -87,7 +87,16 @@ export class DecompositionAgent {
       responseFormat: {
         type: 'json_schema',
         name: 'decompose',
-        schema: zodToJsonSchema(decompositionResultSchema),
+        // OpenAI strict json_schema requires the root to be type: "object";
+        // DecompositionResult is a discriminated union, so wrap it in a
+        // `result` envelope and unwrap below. (oneOf → anyOf rewriting
+        // happens inside zodToJsonSchema.)
+        schema: {
+          type: 'object',
+          properties: { result: zodToJsonSchema(decompositionResultSchema) },
+          required: ['result'],
+          additionalProperties: false,
+        },
       },
     });
     let parsed: unknown;
@@ -96,7 +105,8 @@ export class DecompositionAgent {
     } catch (err) {
       throw new LLMError('decompose-agent returned non-JSON content', err);
     }
-    const validated = decompositionResultSchema.safeParse(parsed);
+    const inner = (parsed as { result?: unknown })?.result;
+    const validated = decompositionResultSchema.safeParse(inner);
     if (!validated.success) {
       throw new LLMError(
         `decompose-agent output failed schema validation: ${validated.error.message}`,

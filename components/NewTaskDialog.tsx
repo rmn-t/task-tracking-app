@@ -5,7 +5,7 @@ import { Plus } from 'lucide-react';
 import type { Task, TaskPriority, TaskStatus } from '@/lib/models/task';
 import type { User } from '@/lib/models/user';
 import { Dialog } from '@/components/ui/primitives';
-import { createTaskAction } from '@/lib/actions/tasks';
+import { taskClient } from '@/lib/client';
 
 interface NewTaskDialogProps {
   open: boolean;
@@ -48,19 +48,19 @@ export function NewTaskDialog({ open, onClose, onCreated, users, currentUser }: 
   const submit = () => {
     if (!draft.title.trim()) return;
     startTransition(async () => {
-      const res = await createTaskAction({
-        title: draft.title.trim(),
-        description: draft.description,
-        status: draft.status,
-        priority: draft.priority,
-        assigneeId: draft.assigneeId || null,
-        subtasks: [],
-      });
-      if (res.ok) {
-        onCreated(res.data);
+      try {
+        const created = await taskClient.create({
+          title: draft.title.trim(),
+          description: draft.description,
+          status: draft.status,
+          priority: draft.priority,
+          assigneeId: draft.assigneeId || null,
+          subtasks: [],
+        });
+        onCreated(created);
         onClose();
-      } else {
-        setError(res.error);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Unknown error');
       }
     });
   };
