@@ -1,23 +1,21 @@
 import { TaskService } from '@/lib/server/tasks/TaskService';
 import { createListTasksTool } from './tools/listTasks';
-import type { ToolName, ToolRegistryEntry } from './types';
-
-export type ToolRegistry = {
-  [K in ToolName]: ToolRegistryEntry<unknown, unknown>;
-};
 
 export interface ToolRegistryDeps {
   service: TaskService;
 }
 
 /**
- * Build the tool registry. Bound to a TaskService so the mock LLM and
- * production both share the same data path. Tools never reach into the
- * repository directly — services are the only layer allowed to do that.
+ * Single source of truth for tools. Add a new tool by:
+ *   1. Writing its factory in `./tools/<name>.ts` returning a `ToolDefinition`.
+ *   2. Adding one line below.
+ * `ToolName` and the agent whitelist's type-check update automatically.
  */
-export function buildToolRegistry(deps: ToolRegistryDeps): ToolRegistry {
-  const listTasks = createListTasksTool({ service: deps.service });
+export function buildToolRegistry(deps: ToolRegistryDeps) {
   return {
-    list_tasks: listTasks as unknown as ToolRegistryEntry<unknown, unknown>,
+    list_tasks: createListTasksTool(deps),
   };
 }
+
+export type ToolRegistry = ReturnType<typeof buildToolRegistry>;
+export type ToolName = keyof ToolRegistry;

@@ -1,21 +1,14 @@
 import { z } from 'zod';
 import type { LLMMessage } from '@/lib/server/llm/LLMClient';
-
-export type ToolName = 'list_tasks';
+import type { ToolName } from './toolRegistry';
 
 export interface ToolDefinition<TArgs, TResult> {
-  name: ToolName;
+  name: string;
   description: string;
   argsSchema: z.ZodType<TArgs>;
   execute: (args: TArgs) => Promise<TResult>;
   /** Short trace label rendered in the UI, e.g. "7 in-progress tasks". */
-  summarize: (result: TResult) => string;
-}
-
-export interface ToolRegistryEntry<TArgs, TResult> {
-  definition: ToolDefinition<TArgs, TResult>;
-  /** Pass-through to definition.execute, after the args have already been Zod-parsed. */
-  executor: (args: TArgs) => Promise<TResult>;
+  summarizeResult: (result: TResult) => string;
 }
 
 export interface AgentDefinition<TInput, TResult> {
@@ -23,18 +16,35 @@ export interface AgentDefinition<TInput, TResult> {
   name: string;
   systemPrompt: string;
   outputSchema: z.ZodType<TResult>;
-  /** Whitelist of tools this agent may call. */
-  tools: readonly ToolName[];
+  /** Whitelist of tools this agent may call. Type-checked against the registry. */
+  enabledTools: readonly ToolName[];
   /** Builds the per-invocation user message from the typed input. */
   buildUserMessage: (input: TInput) => string;
   /** Defensive ceiling on agent loop iterations. Defaults to 8. */
   maxSteps?: number;
 }
 
-export type AgentEvent<T> =
-  | { type: 'tool_call'; id: string; name: ToolName; args: unknown; argsLabel: string }
-  | { type: 'tool_result'; id: string; name: ToolName; summary: string }
-  | { type: 'final'; result: T };
+export interface ToolCallEvent {
+  type: 'tool_call';
+  id: string;
+  name: ToolName;
+  args: unknown;
+  argsLabel: string;
+}
+
+export interface ToolResultEvent {
+  type: 'tool_result';
+  id: string;
+  name: ToolName;
+  summary: string;
+}
+
+export interface FinalEvent<T> {
+  type: 'final';
+  result: T;
+}
+
+export type AgentEvent<T> = ToolCallEvent | ToolResultEvent | FinalEvent<T>;
 
 export interface AgentLoopResult<T> {
   events: AgentEvent<T>[];

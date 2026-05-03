@@ -28,11 +28,10 @@ export interface ListTasksDeps {
   service: TaskService;
 }
 
-export function createListTasksTool(deps: ListTasksDeps): {
-  definition: ToolDefinition<ListTasksArgs, Task[]>;
-  executor: (args: ListTasksArgs) => Promise<Task[]>;
-} {
-  const definition: ToolDefinition<ListTasksArgs, Task[]> = {
+export function createListTasksTool(
+  deps: ListTasksDeps,
+): ToolDefinition<ListTasksArgs, Task[]> {
+  return {
     name: 'list_tasks',
     description:
       'List tasks from the board with optional filters. Returns full task records (title, description, subtasks, all timestamps). ' +
@@ -51,12 +50,10 @@ export function createListTasksTool(deps: ListTasksDeps): {
         },
       });
     },
-    summarize: (tasks) => {
+    summarizeResult: (tasks) => {
       if (tasks.length === 0) return 'no matching tasks';
       const noun = tasks.length === 1 ? 'task' : 'tasks';
       return `${tasks.length} ${noun}`;
     },
   };
-
-  return { definition, executor: definition.execute };
 }
