@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
 /**
- * UI-facing trace step. Tool-using agents emit `tool_call` / `tool_result`;
- * the single-call decomposition agent emits `thought` / `warn` / `question`.
+ * UI-facing trace step. Loop-based agents emit `tool_call` / `tool_result`.
+ * `thought` / `warn` / `question` are kept in the schema for future single-shot agents.
  */
 export const agentStepSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('thought'), text: z.string() }),
@@ -40,7 +40,9 @@ export const prioritizationResultSchema = z.object({
 export type PrioritizationResult = z.infer<typeof prioritizationResultSchema>;
 
 /**
- * Decomposition (Agent B). Single-call discriminated-union output; the runtime is bypassed.
+ * Decomposition (Agent B).
+ * Tool-using agent: fetches the task via `get_task`, returns either a list of subtasks
+ * or clarifying questions when the task is too vague.
  */
 export const decompositionResultSchema = z.discriminatedUnion('kind', [
   z.object({

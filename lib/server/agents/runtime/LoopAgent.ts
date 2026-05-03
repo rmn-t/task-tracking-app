@@ -12,9 +12,6 @@ import type { AgentRunResult, AgentStep } from '@/lib/shared/agents/types';
  * commits to a final answer). Subclasses pin a `definition` and expose a
  * `run(...)` method with whatever input shape fits their feature. The shared
  * invocation lives in `invoke` so routes only see one method on each subclass.
- *
- * Single-shot agents (e.g. DecompositionAgent) don't extend this — they have
- * a different lifecycle.
  */
 export abstract class LoopAgent<TInput, TResult> {
   protected readonly registry: ToolRegistry;
