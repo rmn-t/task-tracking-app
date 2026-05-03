@@ -447,6 +447,7 @@ export function AppShell({ initialTasks, users, currentUser, aiAvailable }: AppS
             setAgentPanelOpen(false);
             onOpenTask(id);
           }}
+          onTaskUpdated={upsertTask}
         />
       </Sheet>
 

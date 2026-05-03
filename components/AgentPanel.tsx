@@ -5,20 +5,20 @@ import {
   Bot,
   ChevronRight,
   Copy,
-  Flame,
   MessageSquare,
   RefreshCw,
-  Search,
   Sparkles,
   Target,
+  Wand2,
   X,
-  Zap,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { Task } from '@/lib/shared/models/task';
 import type { User } from '@/lib/shared/models/user';
 import { PriorityBadge, StatusBadge } from '@/components/ui/primitives';
+import { TraceStepRow } from '@/components/ui/TraceStepRow';
 import { useStepReveal } from '@/components/ui/useStepReveal';
+import { OrganizeFlow } from '@/components/OrganizeFlow';
 import { agentClient } from '@/lib/client';
 import type {
   AgentRunResult,
@@ -28,7 +28,7 @@ import type {
   StatusUpdateResult,
 } from '@/lib/shared/agents/types';
 
-type AgentId = 'prioritize' | 'standup';
+type AgentId = 'prioritize' | 'standup' | 'organize';
 
 const AGENT_META: Record<AgentId, { name: string; icon: LucideIcon; desc: string }> = {
   prioritize: {
@@ -40,6 +40,11 @@ const AGENT_META: Record<AgentId, { name: string; icon: LucideIcon; desc: string
     name: 'Draft status update',
     icon: MessageSquare,
     desc: 'Slack-style async update aggregated from your tasks.',
+  },
+  organize: {
+    name: 'Organize tasks',
+    icon: Wand2,
+    desc: 'Bulk-edit by plain English. Agent proposes a diff you review and apply.',
   },
 };
 
@@ -53,6 +58,7 @@ interface AgentPanelProps {
   aiAvailable: boolean;
   onClose: () => void;
   onOpen: (taskId: string) => void;
+  onTaskUpdated: (task: Task) => void;
 }
 
 export function AgentPanel({
@@ -61,16 +67,23 @@ export function AgentPanel({
   aiAvailable,
   onClose,
   onOpen,
+  onTaskUpdated,
 }: AgentPanelProps) {
   const [active, setActive] = useState<AgentId | null>(null);
   const [run, setRun] = useState<Run | null>(null);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const launch = async (id: AgentId) => {
+  const select = (id: AgentId) => {
     setActive(id);
     setRun(null);
     setError(null);
+    if (id === 'prioritize' || id === 'standup') {
+      void launch(id);
+    }
+  };
+
+  const launch = async (id: 'prioritize' | 'standup') => {
     setRunning(true);
     try {
       if (id === 'prioritize') {
@@ -129,7 +142,7 @@ export function AgentPanel({
                     key={id}
                     type="button"
                     className="card bg-card flex cursor-pointer items-start gap-3 border border-border p-3.5 text-left disabled:cursor-not-allowed disabled:opacity-60"
-                    onClick={() => launch(id)}
+                    onClick={() => select(id)}
                     disabled={!aiAvailable}
                   >
                     <div className="bg-ai-soft text-ai inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg">
@@ -174,79 +187,42 @@ export function AgentPanel({
               <span className="font-medium">{AGENT_META[active].name}</span>
             </div>
 
-            {/* Trace */}
-            <div className="mb-4 flex flex-col gap-2">
-              {reveal.visibleSteps.map((s, i) => (
-                <TraceStepRow key={i} step={s} />
-              ))}
-              {(running || !reveal.done) && (
-                <div className="ai-step ai-loading text-muted flex items-center gap-2.5 py-1.5 text-[12.5px]">
-                  <Sparkles size={12} className="text-ai" />
-                  thinking…
+            {active === 'organize' ? (
+              <OrganizeFlow tasksById={tasksById} onTaskUpdated={onTaskUpdated} />
+            ) : (
+              <>
+                {/* Trace */}
+                <div className="mb-4 flex flex-col gap-2">
+                  {reveal.visibleSteps.map((s, i) => (
+                    <TraceStepRow key={i} step={s} />
+                  ))}
+                  {(running || !reveal.done) && (
+                    <div className="ai-step ai-loading text-muted flex items-center gap-2.5 py-1.5 text-[12.5px]">
+                      <Sparkles size={12} className="text-ai" />
+                      thinking…
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
 
-            {error && (
-              <div className="rounded-lg border border-[var(--destructive)] p-2.5 text-[12.5px] text-[var(--destructive)]">
-                {error}
-              </div>
-            )}
+                {error && (
+                  <div className="rounded-lg border border-[var(--destructive)] p-2.5 text-[12.5px] text-[var(--destructive)]">
+                    {error}
+                  </div>
+                )}
 
-            {/* Result panels */}
-            {run?.kind === 'prioritize' && reveal.done && (
-              <PrioritizeResult run={run.data} tasksById={tasksById} onOpen={onOpen} />
-            )}
-            {run?.kind === 'standup' && reveal.done && (
-              <StandupResult run={run.data} onRegenerate={() => launch('standup')} />
+                {/* Result panels */}
+                {run?.kind === 'prioritize' && reveal.done && (
+                  <PrioritizeResult run={run.data} tasksById={tasksById} onOpen={onOpen} />
+                )}
+                {run?.kind === 'standup' && reveal.done && (
+                  <StandupResult run={run.data} onRegenerate={() => launch('standup')} />
+                )}
+              </>
             )}
           </>
         )}
       </div>
     </>
-  );
-}
-
-function TraceStepRow({ step }: { step: AgentStep }) {
-  if (step.kind === 'warn') {
-    return (
-      <div className="ai-step flex items-start gap-2.5 py-1.5 text-[13px]">
-        <Flame size={12} className="mt-1 text-[var(--warning)]" />
-        <span className="text-foreground leading-normal">{step.text}</span>
-      </div>
-    );
-  }
-  if (step.kind === 'question') {
-    return (
-      <div className="ai-step flex items-start gap-2.5 py-1.5 text-[13px]">
-        <MessageSquare size={12} className="mt-1 text-[var(--info)]" />
-        <span className="text-muted-foreground leading-normal">{step.text}</span>
-      </div>
-    );
-  }
-  if (step.kind === 'tool_call') {
-    return (
-      <div className="ai-step flex items-start gap-2.5 py-1.5 text-[13px]">
-        <Search size={12} className="text-ai mt-1" />
-        <span className="mono text-foreground leading-normal text-[12px]">
-          {step.text}
-        </span>
-      </div>
-    );
-  }
-  if (step.kind === 'tool_result') {
-    return (
-      <div className="ai-step flex items-start gap-2.5 py-1.5 pl-5 text-[12.5px]">
-        <Zap size={11} className="text-muted-foreground mt-1" />
-        <span className="text-muted-foreground leading-normal">{step.text}</span>
-      </div>
-    );
-  }
-  return (
-    <div className="ai-step flex items-start gap-2.5 py-1.5 text-[13px]">
-      <ChevronRight size={12} className="text-muted-foreground mt-1" />
-      <span className="text-muted-foreground leading-normal">{step.text}</span>
-    </div>
   );
 }
 

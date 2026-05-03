@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { taskStatusSchema, taskPrioritySchema } from '@/lib/shared/models/task';
 
 /**
  * UI-facing trace step. Loop-based agents emit `tool_call` / `tool_result`.
@@ -76,6 +77,49 @@ export const statusUpdateResultSchema = z.object({
   tone: statusUpdateToneSchema,
 });
 export type StatusUpdateResult = z.infer<typeof statusUpdateResultSchema>;
+
+/**
+ * Organize (Agent D — own idea).
+ * Tool-using agent: turns a free-form instruction ("bump all stuck high-prio todos",
+ * "append a Q1-planning note to every backend task") into a list of proposed per-task
+ * patches. The agent only proposes — apply is a separate deterministic step driven by
+ * the user clicking through the diff in the UI.
+ *
+ * Patch fields use `.nullable()` because OpenAI strict json_schema requires every
+ * declared property to be in `required`. The model emits `null` for fields it isn't
+ * touching; the apply route ignores nulls.
+ *
+ * `descriptionAppend` is intentionally append-only — the agent cannot overwrite an
+ * existing description. Title gets full-replace because rename requests are common.
+ */
+export const taskPatchSchema = z.object({
+  status: taskStatusSchema.nullable(),
+  priority: taskPrioritySchema.nullable(),
+  title: z.string().min(1).max(200).nullable(),
+  descriptionAppend: z.string().max(2000).nullable(),
+});
+export type TaskPatch = z.infer<typeof taskPatchSchema>;
+
+export const organizeProposalSchema = z.object({
+  taskId: z.string(),
+  patch: taskPatchSchema,
+  rationale: z.string(),
+});
+export type OrganizeProposal = z.infer<typeof organizeProposalSchema>;
+
+export const organizeSkippedSchema = z.object({
+  taskId: z.string(),
+  reason: z.string(),
+});
+export type OrganizeSkipped = z.infer<typeof organizeSkippedSchema>;
+
+export const organizeResultSchema = z.object({
+  intent: z.string(),
+  proposals: z.array(organizeProposalSchema),
+  skipped: z.array(organizeSkippedSchema),
+  summary: z.string(),
+});
+export type OrganizeResult = z.infer<typeof organizeResultSchema>;
 
 export interface AgentRunResult<T> {
   provider: string;
