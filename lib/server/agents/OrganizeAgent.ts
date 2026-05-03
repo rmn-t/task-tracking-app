@@ -20,7 +20,7 @@ Tools:
 
 Strategy:
 1. Restate the user's instruction as a one-sentence intent in result.intent.
-2. Decompose the instruction into one or more query slices and issue a list_tasks call per slice. Example: "bump stuck high-prio todos AND mark all auth tasks in-progress" = two slices.
+2. Query the board with the MOST SPECIFIC filter combination the user described. One list_tasks call is the norm — issue more only when the instruction explicitly spans multiple slices (e.g. "bump stuck high-prio todos AND mark all auth tasks in-progress" = two slices). Do NOT query adjacent slices to "double-check" — trust the filters.
 3. For each candidate task, decide if it actually matches the intent.
 - Weak/ambiguous match → SKIP it with a short reason in result.skipped.
 - Patch would be a no-op (e.g. status=in-progress on a task already in-progress) → SKIP with reason "no-op".
@@ -49,7 +49,7 @@ const definition: AgentDefinition<OrganizeInput, OrganizeResult> = {
   outputSchema: organizeResultSchema,
   enabledTools: ['list_tasks', 'get_task'],
   buildUserMessage: ({ prompt }) =>
-    `User instruction:\n${prompt}\n\nInvestigate the board first, then produce the plan.`,
+    `User instruction:\n${prompt}\n\nQuery the board with the most specific filters the instruction implies, then produce the plan.`,
 };
 
 export class OrganizeAgent extends LoopAgent<OrganizeInput, OrganizeResult> {

@@ -5,14 +5,18 @@ import type { ToolDefinition } from '../types';
 
 const DURATION_RE = /^(\d+)\s*(h|d)$/i;
 
+// LLMs often send `null` for "no value" instead of omitting the key. Plain `.optional()`
+// rejects null, so each filter is `.nullable().optional()`; execute() normalizes null → undefined.
+// `.transform()` would be cleaner but z.toJSONSchema can't serialize transforms, and the runtime
+// hands this schema to OpenAI as the tool's parameter shape.
 const listTasksArgsSchema = z.object({
-  status: z.enum(TASK_STATUSES).optional(),
-  priority: z.enum(TASK_PRIORITIES).optional(),
-  assigneeId: z.string().optional(),
+  status: z.enum(TASK_STATUSES).nullable().optional(),
+  priority: z.enum(TASK_PRIORITIES).nullable().optional(),
+  assigneeId: z.string().nullable().optional(),
   /** Duration string like "7d" or "24h" — matches tasks whose status changed within this window. */
-  since: z.string().regex(DURATION_RE).optional(),
+  since: z.string().regex(DURATION_RE).nullable().optional(),
   /** Duration string like "5d" or "48h" — matches tasks whose status hasn't changed for at least this long. */
-  staleFor: z.string().regex(DURATION_RE).optional(),
+  staleFor: z.string().regex(DURATION_RE).nullable().optional(),
 });
 
 export type ListTasksArgs = z.infer<typeof listTasksArgsSchema>;
@@ -42,9 +46,9 @@ export function createListTasksTool(
       const staleForMs = args.staleFor ? parseDuration(args.staleFor) : undefined;
       return deps.service.list({
         filter: {
-          status: args.status,
-          priority: args.priority,
-          assigneeId: args.assigneeId,
+          status: args.status ?? undefined,
+          priority: args.priority ?? undefined,
+          assigneeId: args.assigneeId ?? undefined,
           sinceMs,
           staleForMs,
         },

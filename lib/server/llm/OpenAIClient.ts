@@ -5,6 +5,7 @@ import type {
   LLMChatResult,
   LLMClient,
   LLMMessage,
+  LLMTool,
   LLMToolCall,
 } from './LLMClient';
 
@@ -28,20 +29,8 @@ export class OpenAIClient implements LLMClient {
       const response = await this.client.chat.completions.create({
         model: this.model,
         messages: opts.messages.map(toOpenAIMessage),
-        tools: opts.tools?.map((t) => ({
-          type: 'function',
-          function: { name: t.name, description: t.description, parameters: t.parameters },
-        })),
-        response_format: opts.responseFormat
-          ? {
-              type: 'json_schema',
-              json_schema: {
-                name: opts.responseFormat.name,
-                schema: opts.responseFormat.schema,
-                strict: true,
-              },
-            }
-          : undefined,
+        tools: toOpenAITools(opts.tools),
+        response_format: toResponseFormat(opts.responseFormat),
         temperature: opts.temperature ?? 0.2,
         max_tokens: opts.maxTokens,
       });
@@ -49,21 +38,9 @@ export class OpenAIClient implements LLMClient {
       const choice = response.choices[0];
       if (!choice) throw new LLMError('OpenAI returned no choices');
 
-      const toolCalls: LLMToolCall[] = (choice.message.tool_calls ?? []).flatMap((tc) =>
-        tc.type === 'function'
-          ? [
-              {
-                id: tc.id,
-                name: tc.function.name,
-                arguments: safeParseJson(tc.function.arguments),
-              },
-            ]
-          : [],
-      );
-
       return {
         content: choice.message.content ?? '',
-        toolCalls,
+        toolCalls: parseToolCalls(choice.message.tool_calls),
       };
     } catch (err) {
       if (err instanceof LLMError) throw err;
@@ -73,21 +50,64 @@ export class OpenAIClient implements LLMClient {
 }
 
 function toOpenAIMessage(m: LLMMessage) {
-  if (m.role === 'tool') {
-    return { role: 'tool' as const, content: m.content, tool_call_id: m.toolCallId ?? '' };
+  switch (m.role) {
+    case 'tool':
+      return { role: 'tool' as const, content: m.content, tool_call_id: m.toolCallId ?? '' };
+    case 'assistant':
+      if (m.toolCalls && m.toolCalls.length > 0) {
+        return {
+          role: 'assistant' as const,
+          content: m.content || null,
+          tool_calls: m.toolCalls.map((c) => ({
+            id: c.id,
+            type: 'function' as const,
+            function: { name: c.name, arguments: JSON.stringify(c.arguments) },
+          })),
+        };
+      }
+      return { role: 'assistant' as const, content: m.content };
+    case 'user':
+      return { role: 'user' as const, content: m.content };
+    case 'system':
+      return { role: 'system' as const, content: m.content };
   }
-  if (m.role === 'assistant' && m.toolCalls && m.toolCalls.length > 0) {
-    return {
-      role: 'assistant' as const,
-      content: m.content || null,
-      tool_calls: m.toolCalls.map((c) => ({
-        id: c.id,
-        type: 'function' as const,
-        function: { name: c.name, arguments: JSON.stringify(c.arguments) },
-      })),
-    };
-  }
-  return { role: m.role, content: m.content };
+}
+
+function toOpenAITools(tools: LLMTool[] | undefined) {
+  return tools?.map((t) => ({
+    type: 'function' as const,
+    function: { 
+      name: t.name, 
+      description: t.description, 
+      parameters: t.parameters 
+    },
+  }));
+}
+
+function toResponseFormat(rf: LLMChatOptions['responseFormat']) {
+  if (!rf) return undefined;
+  return {
+    type: 'json_schema' as const,
+    json_schema: { 
+      name: rf.name, 
+      schema: rf.schema, 
+      strict: true 
+    },
+  };
+}
+
+function parseToolCalls(
+  toolCalls: OpenAI.ChatCompletionMessageToolCall[] | undefined,
+): LLMToolCall[] {
+  return (toolCalls ?? []).flatMap((tc) =>
+    tc.type === 'function'
+      ? [{ 
+        id: tc.id, 
+        name: tc.function.name, 
+        arguments: safeParseJson(tc.function.arguments) 
+      }]
+      : [],
+  );
 }
 
 function safeParseJson(s: string): Record<string, unknown> {
