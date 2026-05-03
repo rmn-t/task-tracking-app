@@ -28,10 +28,10 @@ export class AgentClient extends HttpClient {
       json: { userId },
     });
 
-  organizePlan = (prompt: string) =>
+  organizePlan = (prompt: string, userId: string) =>
     this.request<AgentRunResult<OrganizeResult>>('/agents/organize/plan', {
       method: 'POST',
-      json: { prompt },
+      json: { prompt, userId },
     });
 
   organizeApply = (proposals: OrganizeProposal[]) =>

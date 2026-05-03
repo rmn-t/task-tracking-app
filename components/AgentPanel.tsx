@@ -188,7 +188,11 @@ export function AgentPanel({
             </div>
 
             {active === 'organize' ? (
-              <OrganizeFlow tasksById={tasksById} onTaskUpdated={onTaskUpdated} />
+              <OrganizeFlow
+                tasksById={tasksById}
+                currentUser={currentUser}
+                onTaskUpdated={onTaskUpdated}
+              />
             ) : (
               <>
                 {/* Trace */}

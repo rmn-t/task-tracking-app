@@ -11,6 +11,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { TASK_STATUS_META, TASK_PRIORITY_META, type Task } from '@/lib/shared/models/task';
+import type { User } from '@/lib/shared/models/user';
 import { PriorityBadge, StatusBadge } from '@/components/ui/primitives';
 import { useStepReveal } from '@/components/ui/useStepReveal';
 import { agentClient } from '@/lib/client';
@@ -27,10 +28,11 @@ type Phase = 'input' | 'planning' | 'planned' | 'applying' | 'applied';
 
 interface OrganizeFlowProps {
   tasksById: Map<string, Task>;
+  currentUser: User;
   onTaskUpdated: (task: Task) => void;
 }
 
-export function OrganizeFlow({ tasksById, onTaskUpdated }: OrganizeFlowProps) {
+export function OrganizeFlow({ tasksById, currentUser, onTaskUpdated }: OrganizeFlowProps) {
   const [phase, setPhase] = useState<Phase>('input');
   const [prompt, setPrompt] = useState('');
   const [plan, setPlan] = useState<AgentRunResult<OrganizeResult> | null>(null);
@@ -47,7 +49,7 @@ export function OrganizeFlow({ tasksById, onTaskUpdated }: OrganizeFlowProps) {
     setApplyResult(null);
     setError(null);
     try {
-      const data = await agentClient.organizePlan(prompt.trim());
+      const data = await agentClient.organizePlan(prompt.trim(), currentUser.id);
       setPlan(data);
       setSelected(new Set(data.result.proposals.map((p) => p.taskId)));
       setPhase('planned');
