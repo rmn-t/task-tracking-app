@@ -87,7 +87,7 @@ export function AgentPanel({
     setRunning(true);
     try {
       if (id === 'prioritize') {
-        const data = await agentClient.prioritize();
+        const data = await agentClient.prioritize(currentUser.id);
         setRun({ kind: 'prioritize', data });
       } else {
         const data = await agentClient.statusUpdate(currentUser.id);

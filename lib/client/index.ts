@@ -11,5 +11,4 @@ export const seedClient = new SeedClient(API_BASE);
 export { HttpClient } from './HttpClient';
 export { TaskClient } from './TaskClient';
 export { AgentClient } from './AgentClient';
-export type { OrganizeApplyOutcome, OrganizeApplyResponse } from './AgentClient';
 export { SeedClient } from './SeedClient';

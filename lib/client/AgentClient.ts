@@ -2,28 +2,18 @@ import { HttpClient } from './HttpClient';
 import type {
   AgentRunResult,
   DecompositionResult,
+  OrganizeApplyResponse,
   OrganizeProposal,
   OrganizeResult,
   PrioritizationResult,
   StatusUpdateResult,
 } from '@/lib/shared/agents/types';
-import type { Task } from '@/lib/shared/models/task';
-
-export interface OrganizeApplyOutcome {
-  taskId: string;
-  ok: boolean;
-  error: string | null;
-  task: Task | null;
-}
-
-export interface OrganizeApplyResponse {
-  results: OrganizeApplyOutcome[];
-}
 
 export class AgentClient extends HttpClient {
-  prioritize = () =>
+  prioritize = (userId: string) =>
     this.request<AgentRunResult<PrioritizationResult>>('/agents/prioritize', {
       method: 'POST',
+      json: { userId },
     });
 
   decompose = (taskId: string, answers?: string[]) =>

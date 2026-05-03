@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from 'react';
 import { Plus } from 'lucide-react';
-import type { Task, TaskPriority, TaskStatus } from '@/lib/shared/models/task';
+import { PRIORITIES, STATUSES, type Task, type TaskPriority, type TaskStatus } from '@/lib/shared/models/task';
 import type { User } from '@/lib/shared/models/user';
 import { Dialog } from '@/components/ui/primitives';
 import { taskClient } from '@/lib/client';
@@ -27,8 +27,8 @@ function makeDraft(currentUser: User): Draft {
   return {
     title: '',
     description: '',
-    status: 'todo',
-    priority: 'medium',
+    status: STATUSES.TODO,
+    priority: PRIORITIES.MEDIUM,
     assigneeId: currentUser.id,
   };
 }

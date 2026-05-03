@@ -56,7 +56,7 @@ export function TaskSheet({
   const [error, setError] = useState<string | null>(null);
   const [answers, setAnswers] = useState<string[]>([]);
   const [chosen, setChosen] = useState<Record<number, boolean>>({});
-  const [, startTransition] = useTransition();
+  const [pending, startTransition] = useTransition();
 
   useEffect(() => {
     setDraft(task);
@@ -174,6 +174,11 @@ export function TaskSheet({
       {/* Header */}
       <div className="flex items-center gap-3 border-b border-border px-5 py-4">
         <span className="mono text-muted text-[12.5px]">{task.id}</span>
+        {pending && (
+          <span className="ai-loading text-muted text-[11.5px]" aria-live="polite">
+            Saving…
+          </span>
+        )}
         <div className="flex-1" />
         <Dropdown
           trigger={

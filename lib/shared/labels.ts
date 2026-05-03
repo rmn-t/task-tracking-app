@@ -1,20 +1,3 @@
-import type { TaskPriority, TaskStatus } from '@/lib/shared/models/task';
-
-export const PRIORITY_RANK: Record<TaskPriority, number> = { high: 3, medium: 2, low: 1 };
-export const PRIORITY_LABEL: Record<TaskPriority, string> = { high: 'High', medium: 'Medium', low: 'Low' };
-
-export const STATUS_LABEL: Record<TaskStatus, string> = {
-  todo: 'Todo',
-  'in-progress': 'In progress',
-  done: 'Done',
-};
-
-export const STATUS_ICON: Record<TaskStatus, 'circle-dashed' | 'circle-dot' | 'circle-check'> = {
-  todo: 'circle-dashed',
-  'in-progress': 'circle-dot',
-  done: 'circle-check',
-};
-
 const HOUR = 3600 * 1000;
 const DAY = 24 * HOUR;
 

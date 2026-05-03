@@ -10,18 +10,18 @@ import {
   Wand2,
   XCircle,
 } from 'lucide-react';
-import type { Task } from '@/lib/shared/models/task';
+import { TASK_STATUS_META, TASK_PRIORITY_META, type Task } from '@/lib/shared/models/task';
 import { PriorityBadge, StatusBadge } from '@/components/ui/primitives';
 import { useStepReveal } from '@/components/ui/useStepReveal';
-import { agentClient, type OrganizeApplyOutcome } from '@/lib/client';
+import { agentClient } from '@/lib/client';
 import type {
   AgentRunResult,
+  OrganizeApplyOutcome,
   OrganizeProposal,
   OrganizeResult,
-  TaskPatch,
+  OrganizeTaskPatch,
 } from '@/lib/shared/agents/types';
 import { TraceStepRow } from '@/components/ui/TraceStepRow';
-import { STATUS_LABEL, PRIORITY_LABEL } from '@/lib/shared/labels';
 
 type Phase = 'input' | 'planning' | 'planned' | 'applying' | 'applied';
 
@@ -351,20 +351,20 @@ function ProposalRow({
   );
 }
 
-function PatchSummary({ patch, task }: { patch: TaskPatch; task: Task | null }) {
+function PatchSummary({ patch, task }: { patch: OrganizeTaskPatch; task: Task | null }) {
   const changes: { label: string; from?: string; to: string; append?: boolean }[] = [];
   if (patch.status !== null) {
     changes.push({
       label: 'status',
-      from: task ? STATUS_LABEL[task.status] : undefined,
-      to: STATUS_LABEL[patch.status],
+      from: task ? TASK_STATUS_META[task.status].label : undefined,
+      to: TASK_STATUS_META[patch.status].label,
     });
   }
   if (patch.priority !== null) {
     changes.push({
       label: 'priority',
-      from: task ? PRIORITY_LABEL[task.priority] : undefined,
-      to: PRIORITY_LABEL[patch.priority],
+      from: task ? TASK_PRIORITY_META[task.priority].label : undefined,
+      to: TASK_PRIORITY_META[patch.priority].label,
     });
   }
   if (patch.title !== null) {
@@ -458,22 +458,29 @@ function ApplyResults({
   tasksById: Map<string, Task>;
   onAgain: () => void;
 }) {
-  const okCount = useMemo(() => outcomes.filter((o) => o.ok).length, [outcomes]);
+  const counts = useMemo(() => {
+    const changed = outcomes.filter((o) => !o.error).length;
+    const failed = outcomes.filter((o) => o.error).length;
+    return { changed, failed };
+  }, [outcomes]);
   return (
     <div className="ai-panel ai-step p-3.5">
       <div className="mb-2 flex items-center gap-1.5 text-[12.5px] font-medium">
         <CheckCircle2 size={13} className="text-[var(--success)]" />
-        Applied {okCount} of {outcomes.length}
+        Applied {counts.changed} of {outcomes.length}
+        {counts.failed > 0 && (
+          <span className="text-[var(--destructive)] font-normal"> · {counts.failed} failed</span>
+        )}
       </div>
       <div className="flex flex-col gap-1.5">
         {outcomes.map((o) => {
           const t = o.task ?? tasksById.get(o.taskId) ?? null;
           return (
             <div key={o.taskId} className="flex items-start gap-2 text-[12px]">
-              {o.ok ? (
-                <CheckCircle2 size={12} className="text-[var(--success)] mt-0.5" />
-              ) : (
+              {o.error ? (
                 <XCircle size={12} className="mt-0.5 text-[var(--destructive)]" />
+              ) : (
+                <CheckCircle2 size={12} className="text-[var(--success)] mt-0.5" />
               )}
               <div className="min-w-0 flex-1">
                 <span className="mono text-muted-foreground text-[11.5px]">{o.taskId}</span>

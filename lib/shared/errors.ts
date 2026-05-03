@@ -18,3 +18,8 @@ export function toHttpStatus(err: unknown): number {
   if (err instanceof LLMError) return 502;
   return 500;
 }
+
+export type ApiErrorBody = {
+  error: string;
+  requestId: string;
+};

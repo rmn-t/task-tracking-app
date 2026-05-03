@@ -11,9 +11,7 @@ import {
   type DecompositionResult,
 } from '@/lib/shared/agents/types';
 
-// OpenAI strict json_schema requires the root to be `type: "object"`, but
-// DecompositionResult is a discriminated union. Wrap it in a `payload` envelope
-// for the wire format and unwrap inside `run()`.
+// Our result can either contain subtasks or questions for clarification. The envelope is required to make OpenAI return one of them and continue using zod schemas. Forced workaround.
 const envelopeSchema = z.object({ payload: decompositionResultSchema });
 type Envelope = z.infer<typeof envelopeSchema>;
 
@@ -62,7 +60,7 @@ export class DecompositionAgent extends LoopAgent<DecompositionInput, Envelope> 
 
   async run(taskId: string, answers?: string[]): Promise<AgentRunResult<DecompositionResult>> {
     const out = await this.invoke({ taskId, answers });
-    // forced, OpenAI requires the JSON-schema root to be an object, but our schema is a union due to different flows — so we wrapped it in { payload } and strip that wrapper here.
+    // Manually built since we have a nested field in response, check `envelopeSchema` for reasoning.
     return {
       provider: out.provider,
       steps: out.steps,

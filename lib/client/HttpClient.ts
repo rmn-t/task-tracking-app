@@ -1,3 +1,5 @@
+import type { ApiErrorBody } from '@/lib/shared/errors';
+
 type RequestOptions = Omit<RequestInit, 'body'> & {
   body?: BodyInit | null;
   /** Value to JSON-encode into the body; sets content-type automatically. */
@@ -19,18 +21,18 @@ export class HttpClient {
         : headers,
     });
 
-    if (!res.ok) {
-      let message = res.statusText || `HTTP ${res.status}`;
-      try {
-        const data = (await res.json()) as { error?: string };
-        if (data?.error) message = data.error;
-      } catch {
-        // body wasn't JSON — keep statusText
-      }
-      throw new Error(message);
-    }
-
+    if (!res.ok) throw await this.buildError(res);
     if (res.status === 204) return undefined as T;
     return (await res.json()) as T;
+  }
+
+  private async buildError(res: Response): Promise<Error> {
+    const fallback = res.statusText || `HTTP ${res.status}`;
+    try {
+      const data = (await res.json()) as Partial<ApiErrorBody>;
+      return new Error(data.error || fallback);
+    } catch {
+      return new Error(fallback);
+    }
   }
 }

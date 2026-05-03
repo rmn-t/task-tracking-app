@@ -1,4 +1,4 @@
-import type { Task } from '@/lib/shared/models/task';
+import { PRIORITIES, STATUSES, type Task } from '@/lib/shared/models/task';
 
 const NOW = Date.now();
 const HOUR = 3600 * 1000;
@@ -10,8 +10,8 @@ export const SEED_TASKS: Task[] = [
     title: 'Fix flaky checkout E2E suite on CI',
     description:
       'Cypress runs are red ~30% of the time on main. Suspect race condition between Stripe iframe load and assertion. Need to stabilise before Friday release.',
-    status: 'in-progress',
-    priority: 'high',
+    status: STATUSES.IN_PROGRESS,
+    priority: PRIORITIES.HIGH,
     assigneeId: 'u2',
     subtasks: [
       { id: 's1', title: 'Reproduce locally with --record flag', done: true },
@@ -28,8 +28,8 @@ export const SEED_TASKS: Task[] = [
     title: 'Migrate auth from JWT cookies to opaque session tokens',
     description:
       "Per RFC-007. Need to keep backward compat for one release window so existing sessions don't get logged out.",
-    status: 'in-progress',
-    priority: 'high',
+    status: STATUSES.IN_PROGRESS,
+    priority: PRIORITIES.HIGH,
     assigneeId: 'u1',
     subtasks: [
       { id: 's1', title: 'Add session_tokens table + migration', done: true },
@@ -46,8 +46,8 @@ export const SEED_TASKS: Task[] = [
     id: 'DEV-140',
     title: 'Onboarding: empty-state copy for first-time projects',
     description: 'Marketing wants warmer copy. Current text is "No projects yet" — too dry.',
-    status: 'todo',
-    priority: 'low',
+    status: STATUSES.TODO,
+    priority: PRIORITIES.LOW,
     assigneeId: 'u3',
     subtasks: [],
     createdAt: NOW - 9 * DAY,
@@ -59,8 +59,8 @@ export const SEED_TASKS: Task[] = [
     title: 'Add Postgres connection pooling (PgBouncer) to staging',
     description:
       'Staging falls over at ~80 concurrent users. Pgbouncer in transaction mode should buy us 5–10x headroom.',
-    status: 'todo',
-    priority: 'high',
+    status: STATUSES.TODO,
+    priority: PRIORITIES.HIGH,
     assigneeId: 'u4',
     subtasks: [],
     createdAt: NOW - 1 * DAY,
@@ -72,8 +72,8 @@ export const SEED_TASKS: Task[] = [
     title: 'Document the new webhooks signing scheme',
     description:
       'External devs are stuck on what we shipped in v3.2. Need a one-pager with code samples in TS, Python, Ruby.',
-    status: 'todo',
-    priority: 'medium',
+    status: STATUSES.TODO,
+    priority: PRIORITIES.MEDIUM,
     assigneeId: 'u3',
     subtasks: [],
     createdAt: NOW - 3 * DAY,
@@ -84,8 +84,8 @@ export const SEED_TASKS: Task[] = [
     id: 'DEV-137',
     title: 'Audit log: persist actor IP for compliance',
     description: 'SOC2 finding. Should be a small change in the audit middleware.',
-    status: 'todo',
-    priority: 'medium',
+    status: STATUSES.TODO,
+    priority: PRIORITIES.MEDIUM,
     assigneeId: 'u1',
     subtasks: [],
     createdAt: NOW - 6 * DAY,
@@ -97,8 +97,8 @@ export const SEED_TASKS: Task[] = [
     title: 'Refactor billing webhook handler — single 600-line file',
     description:
       'Hard to test and on-call hates it. Split into per-event handlers with a thin dispatcher.',
-    status: 'in-progress',
-    priority: 'medium',
+    status: STATUSES.IN_PROGRESS,
+    priority: PRIORITIES.MEDIUM,
     assigneeId: 'u4',
     subtasks: [
       { id: 's1', title: 'Extract invoice.* handlers', done: true },
@@ -113,8 +113,8 @@ export const SEED_TASKS: Task[] = [
     id: 'DEV-135',
     title: 'Slow query on /api/projects?include=members',
     description: "P95 jumped from 180ms to 1.2s after Tuesday's release. Likely N+1.",
-    status: 'todo',
-    priority: 'high',
+    status: STATUSES.TODO,
+    priority: PRIORITIES.HIGH,
     assigneeId: 'u2',
     subtasks: [],
     createdAt: NOW - 12 * HOUR,
@@ -126,8 +126,8 @@ export const SEED_TASKS: Task[] = [
     title: 'Set up feature flags via OpenFeature',
     description:
       "Decided in last week's arch sync. Pick a provider, scaffold SDK, migrate two existing if/else flags.",
-    status: 'todo',
-    priority: 'low',
+    status: STATUSES.TODO,
+    priority: PRIORITIES.LOW,
     assigneeId: 'u5',
     subtasks: [],
     createdAt: NOW - 8 * DAY,
@@ -139,8 +139,8 @@ export const SEED_TASKS: Task[] = [
     title: 'Dark mode polish pass on Settings screens',
     description:
       'A handful of borders and disabled states still look off in dark theme. Design will hand off Figma frames.',
-    status: 'done',
-    priority: 'low',
+    status: STATUSES.DONE,
+    priority: PRIORITIES.LOW,
     assigneeId: 'u3',
     subtasks: [],
     createdAt: NOW - 14 * DAY,
@@ -151,8 +151,8 @@ export const SEED_TASKS: Task[] = [
     id: 'DEV-132',
     title: 'Upgrade Next.js 14 → 15',
     description: 'Mostly painless per release notes. One async params codemod to run.',
-    status: 'done',
-    priority: 'medium',
+    status: STATUSES.DONE,
+    priority: PRIORITIES.MEDIUM,
     assigneeId: 'u1',
     subtasks: [],
     createdAt: NOW - 10 * DAY,
@@ -164,8 +164,8 @@ export const SEED_TASKS: Task[] = [
     title: 'Sentry alert noise: dedupe ChunkLoadError',
     description:
       'Drowning real signal. Fingerprint by error.name and ignore on stale deploys.',
-    status: 'done',
-    priority: 'medium',
+    status: STATUSES.DONE,
+    priority: PRIORITIES.MEDIUM,
     assigneeId: 'u2',
     subtasks: [],
     createdAt: NOW - 16 * DAY,

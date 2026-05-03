@@ -12,22 +12,18 @@ import {
   Table as TableIcon,
   X,
 } from 'lucide-react';
-import type { Task, TaskPriority, TaskStatus } from '@/lib/shared/models/task';
+import { STATUSES, TASK_PRIORITY_META, type Task, type TaskPriority, type TaskStatus } from '@/lib/shared/models/task';
 import type { User } from '@/lib/shared/models/user';
-import { Avatar, Dropdown, DropdownItem, Sheet, Tooltip } from '@/components/ui/primitives';
+import { Avatar, Dropdown, DropdownItem, Sheet, Toaster, Tooltip, toast } from '@/components/ui/primitives';
 import { TableView, type SortKey, type SortState } from '@/components/TableView';
 import { KanbanView } from '@/components/KanbanView';
 import { TaskSheet } from '@/components/TaskSheet';
 import { NewTaskDialog } from '@/components/NewTaskDialog';
 import { AgentPanel } from '@/components/AgentPanel';
 import { TweaksPanel } from '@/components/TweaksPanel';
-import { PRIORITY_RANK } from '@/lib/shared/labels';
 import { seedClient, taskClient } from '@/lib/client';
 
 type View = 'table' | 'kanban';
-type StatusFilter = TaskStatus | 'all';
-type PriorityFilter = TaskPriority | 'all';
-type AssigneeFilter = string | 'all';
 
 interface AppShellProps {
   initialTasks: Task[];
@@ -39,9 +35,9 @@ interface AppShellProps {
 export function AppShell({ initialTasks, users, currentUser, aiAvailable }: AppShellProps) {
   const [tasks, setTasks] = useState<Task[]>(initialTasks);
   const [view, setView] = useState<View>('table');
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
-  const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>('all');
-  const [assigneeFilter, setAssigneeFilter] = useState<AssigneeFilter>('all');
+  const [statusFilter, setStatusFilter] = useState<TaskStatus | undefined>(undefined);
+  const [priorityFilter, setPriorityFilter] = useState<TaskPriority | undefined>(undefined);
+  const [assigneeFilter, setAssigneeFilter] = useState<string | undefined>(undefined);
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<SortState>({ key: 'priority', dir: 'desc' });
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
@@ -49,7 +45,24 @@ export function AppShell({ initialTasks, users, currentUser, aiAvailable }: AppS
   const [agentPanelOpen, setAgentPanelOpen] = useState(false);
   const [newTaskOpen, setNewTaskOpen] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
+  const [pendingIds, setPendingIds] = useState<Set<string>>(new Set());
   const [, startTransition] = useTransition();
+
+  const markPending = useCallback((ids: readonly string[]) => {
+    setPendingIds((prev) => {
+      const next = new Set(prev);
+      for (const id of ids) next.add(id);
+      return next;
+    });
+  }, []);
+
+  const clearPending = useCallback((ids: readonly string[]) => {
+    setPendingIds((prev) => {
+      const next = new Set(prev);
+      for (const id of ids) next.delete(id);
+      return next;
+    });
+  }, []);
 
   useEffect(() => {
     setTasks(initialTasks);
@@ -73,9 +86,9 @@ export function AppShell({ initialTasks, users, currentUser, aiAvailable }: AppS
 
   const filtered = useMemo(() => {
     let list = tasks.filter((t) => {
-      if (statusFilter !== 'all' && t.status !== statusFilter) return false;
-      if (priorityFilter !== 'all' && t.priority !== priorityFilter) return false;
-      if (assigneeFilter !== 'all' && t.assigneeId !== assigneeFilter) return false;
+      if (statusFilter && t.status !== statusFilter) return false;
+      if (priorityFilter && t.priority !== priorityFilter) return false;
+      if (assigneeFilter && t.assigneeId !== assigneeFilter) return false;
       const q = search.trim().toLowerCase();
       if (q) {
         if (
@@ -102,9 +115,9 @@ export function AppShell({ initialTasks, users, currentUser, aiAvailable }: AppS
   const stats = useMemo(
     () => ({
       total: tasks.length,
-      todo: tasks.filter((t) => t.status === 'todo').length,
-      inProgress: tasks.filter((t) => t.status === 'in-progress').length,
-      done: tasks.filter((t) => t.status === 'done').length,
+      todo: tasks.filter((t) => t.status === STATUSES.TODO).length,
+      inProgress: tasks.filter((t) => t.status === STATUSES.IN_PROGRESS).length,
+      done: tasks.filter((t) => t.status === STATUSES.DONE).length,
     }),
     [tasks],
   );
@@ -113,6 +126,7 @@ export function AppShell({ initialTasks, users, currentUser, aiAvailable }: AppS
   const openedTask = openTaskId ? tasksById.get(openTaskId) ?? null : null;
 
   const onUpdateTask = (id: string, patch: Partial<Task>) => {
+    markPending([id]);
     startTransition(async () => {
       try {
         const updated = await taskClient.update(id, {
@@ -125,18 +139,23 @@ export function AppShell({ initialTasks, users, currentUser, aiAvailable }: AppS
         });
         upsertTask(updated);
       } catch (e) {
-        console.error('[updateTask]', e);
+        toast.error(e instanceof Error ? `Update failed: ${e.message}` : 'Update failed');
+      } finally {
+        clearPending([id]);
       }
     });
   };
 
   const onDeleteTask = (id: string) => {
+    markPending([id]);
     startTransition(async () => {
       try {
         await taskClient.remove(id);
         removeTask(id);
       } catch (e) {
-        console.error('[deleteTask]', e);
+        toast.error(e instanceof Error ? `Delete failed: ${e.message}` : 'Delete failed');
+      } finally {
+        clearPending([id]);
       }
     });
   };
@@ -152,13 +171,57 @@ export function AppShell({ initialTasks, users, currentUser, aiAvailable }: AppS
   };
 
   const bulkMarkDone = () => {
-    selected.forEach((id) => onUpdateTask(id, { status: 'done' }));
+    const ids = selected;
+    if (ids.length === 0) return;
     setSelected([]);
+    markPending(ids);
+    startTransition(async () => {
+      const results = await Promise.allSettled(
+        ids.map((id) => taskClient.update(id, { status: STATUSES.DONE })),
+      );
+      const failed: string[] = [];
+      let ok = 0;
+      results.forEach((r, i) => {
+        if (r.status === 'fulfilled') {
+          upsertTask(r.value);
+          ok++;
+        } else {
+          failed.push(ids[i]);
+        }
+      });
+      clearPending(ids);
+      if (failed.length === 0) {
+        toast.success(`Marked ${ok} task${ok === 1 ? '' : 's'} done`);
+      } else {
+        toast.error(formatBulkResult('Marked done', ok, failed));
+      }
+    });
   };
 
   const bulkDelete = () => {
-    selected.forEach((id) => onDeleteTask(id));
+    const ids = selected;
+    if (ids.length === 0) return;
     setSelected([]);
+    markPending(ids);
+    startTransition(async () => {
+      const results = await Promise.allSettled(ids.map((id) => taskClient.remove(id)));
+      const failed: string[] = [];
+      let ok = 0;
+      results.forEach((r, i) => {
+        if (r.status === 'fulfilled') {
+          removeTask(ids[i]);
+          ok++;
+        } else {
+          failed.push(ids[i]);
+        }
+      });
+      clearPending(ids);
+      if (failed.length === 0) {
+        toast.success(`Deleted ${ok} task${ok === 1 ? '' : 's'}`);
+      } else {
+        toast.error(formatBulkResult('Deleted', ok, failed));
+      }
+    });
   };
 
   const onResetSeed = () => {
@@ -170,7 +233,7 @@ export function AppShell({ initialTasks, users, currentUser, aiAvailable }: AppS
         setSelected([]);
         setTimeout(() => location.reload(), 50);
       } catch (e) {
-        console.error('[resetSeed]', e);
+        toast.error(e instanceof Error ? `Reset failed: ${e.message}` : 'Reset failed');
       }
     });
   };
@@ -320,8 +383,8 @@ export function AppShell({ initialTasks, users, currentUser, aiAvailable }: AppS
 
             <select
               className="select w-auto!"
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
+              value={statusFilter ?? 'all'}
+              onChange={(e) => setStatusFilter(e.target.value === 'all' ? undefined : (e.target.value as TaskStatus))}
             >
               <option value="all">All statuses</option>
               <option value="todo">Todo</option>
@@ -331,8 +394,8 @@ export function AppShell({ initialTasks, users, currentUser, aiAvailable }: AppS
 
             <select
               className="select w-auto!"
-              value={priorityFilter}
-              onChange={(e) => setPriorityFilter(e.target.value as PriorityFilter)}
+              value={priorityFilter ?? 'all'}
+              onChange={(e) => setPriorityFilter(e.target.value === 'all' ? undefined : (e.target.value as TaskPriority))}
             >
               <option value="all">All priorities</option>
               <option value="high">High</option>
@@ -342,8 +405,8 @@ export function AppShell({ initialTasks, users, currentUser, aiAvailable }: AppS
 
             <select
               className="select w-auto!"
-              value={assigneeFilter}
-              onChange={(e) => setAssigneeFilter(e.target.value as AssigneeFilter)}
+              value={assigneeFilter ?? 'all'}
+              onChange={(e) => setAssigneeFilter(e.target.value === 'all' ? undefined : e.target.value)}
             >
               <option value="all">All assignees</option>
               {users.map((u) => (
@@ -408,6 +471,7 @@ export function AppShell({ initialTasks, users, currentUser, aiAvailable }: AppS
                 setSelected={setSelected}
                 sort={sort}
                 setSort={setSort}
+                pendingIds={pendingIds}
               />
             ) : (
               <KanbanView
@@ -462,8 +526,16 @@ export function AppShell({ initialTasks, users, currentUser, aiAvailable }: AppS
 
       {/* Tweaks panel */}
       <TweaksPanel onResetSeed={onResetSeed} />
+
+      <Toaster />
     </div>
   );
+}
+
+function formatBulkResult(verb: string, ok: number, failed: string[]): string {
+  const head = failed.slice(0, 3).join(', ');
+  const tail = failed.length > 3 ? `, +${failed.length - 3} more` : '';
+  return `${verb}: ${ok} ok · ${failed.length} failed (${head}${tail})`;
 }
 
 function sortLabel(key: SortKey): string {
@@ -488,7 +560,7 @@ function sortLabel(key: SortKey): string {
 function sortValue(t: Task, key: SortKey): string | number {
   switch (key) {
     case 'priority':
-      return PRIORITY_RANK[t.priority];
+      return TASK_PRIORITY_META[t.priority].rank;
     case 'createdAt':
       return t.createdAt;
     case 'status':

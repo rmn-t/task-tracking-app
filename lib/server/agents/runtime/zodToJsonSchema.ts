@@ -1,13 +1,7 @@
 import { z } from 'zod';
 
 /**
- * Thin wrapper around Zod 4's native `z.toJSONSchema()`.
- *
- * Post-processing: recursively rewrites `oneOf` → `anyOf`. OpenAI's strict
- * `response_format: json_schema` rejects `oneOf` anywhere in the schema
- * (even nested), but accepts `anyOf`. Zod emits `oneOf` for
- * `z.discriminatedUnion` — without this rewrite, any discriminated-union
- * output schema produces a 400 from OpenAI.
+ * Simple wrapper to use zod schemas in OpenAI requests, applies fix to formatting issues
  */
 export function zodToJsonSchema(schema: z.ZodType): Record<string, unknown> {
   const raw = z.toJSONSchema(schema) as Record<string, unknown>;

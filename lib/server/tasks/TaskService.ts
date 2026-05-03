@@ -5,6 +5,7 @@ import {
   type UpdateTaskInput,
   type Task,
 } from '@/lib/shared/models/task';
+import type { OrganizeApplyOutcome, OrganizeProposal } from '@/lib/shared/agents/types';
 import { NotFoundError, ValidationError } from '@/lib/shared/errors';
 
 export class TaskService {
@@ -82,5 +83,36 @@ export class TaskService {
 
   stats() {
     return this.repo.stats();
+  }
+
+  /**
+   * Applies all proposed updates individually, intentionally not as transaction, so we can 
+   * report to UI that some of the updates failed. Rolling back 20 changes due to 1 failed
+   * update wouldn't make much sense.
+   */
+  async applyPatches(proposals: OrganizeProposal[]): Promise<OrganizeApplyOutcome[]> {
+    const results: OrganizeApplyOutcome[] = [];
+    for (const proposal of proposals) {
+      try {
+        const { patch } = proposal;
+        const update: UpdateTaskInput = {};
+        if (patch.status !== null) update.status = patch.status;
+        if (patch.priority !== null) update.priority = patch.priority;
+        if (patch.title !== null) update.title = patch.title;
+        const append = patch.descriptionAppend?.trim() ?? '';
+        if (append.length > 0) {
+          const existing = await this.get(proposal.taskId);
+          update.description = existing.description.trim().length > 0
+            ? `${existing.description}\n\n${append}`
+            : append;
+        }
+        const task = await this.update(proposal.taskId, update);
+        results.push({ taskId: proposal.taskId, error: null, task });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Unknown error';
+        results.push({ taskId: proposal.taskId, error: message, task: null });
+      }
+    }
+    return results;
   }
 }

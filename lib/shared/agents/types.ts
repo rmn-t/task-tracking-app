@@ -1,9 +1,8 @@
 import { z } from 'zod';
-import { taskStatusSchema, taskPrioritySchema } from '@/lib/shared/models/task';
+import { taskStatusSchema, taskPrioritySchema, type Task } from '@/lib/shared/models/task';
 
 /**
- * UI-facing trace step. Loop-based agents emit `tool_call` / `tool_result`.
- * `thought` / `warn` / `question` are kept in the schema for future single-shot agents.
+ * UI-facing trace step. Loop-based agents use `tool_call` / `tool_result` mostly. Rest are for the future cases.
  */
 export const agentStepSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('thought'), text: z.string() }),
@@ -14,10 +13,6 @@ export const agentStepSchema = z.discriminatedUnion('kind', [
 ]);
 export type AgentStep = z.infer<typeof agentStepSchema>;
 
-/**
- * Prioritization (Agent A).
- * Tool-using agent: investigates the board via `list_tasks`, commits a ranked picks list.
- */
 export const prioritizationSignalSchema = z.enum([
   'stuck',
   'high-prio',
@@ -40,11 +35,7 @@ export const prioritizationResultSchema = z.object({
 });
 export type PrioritizationResult = z.infer<typeof prioritizationResultSchema>;
 
-/**
- * Decomposition (Agent B).
- * Tool-using agent: fetches the task via `get_task`, returns either a list of subtasks
- * or clarifying questions when the task is too vague.
- */
+/** Returns either list of generated subtasks or clarifying questions */
 export const decompositionResultSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('subtasks'),
@@ -57,11 +48,6 @@ export const decompositionResultSchema = z.discriminatedUnion('kind', [
 ]);
 export type DecompositionResult = z.infer<typeof decompositionResultSchema>;
 
-/**
- * Status update (Agent C).
- * Tool-using agent: investigates the board, drafts a Slack-style update with
- * model-decided sections + tone.
- */
 export const statusUpdateToneSchema = z.enum(['upbeat', 'neutral', 'concerned']);
 export type StatusUpdateTone = z.infer<typeof statusUpdateToneSchema>;
 
@@ -79,30 +65,31 @@ export const statusUpdateResultSchema = z.object({
 export type StatusUpdateResult = z.infer<typeof statusUpdateResultSchema>;
 
 /**
- * Organize (Agent D — own idea).
- * Tool-using agent: turns a free-form instruction ("bump all stuck high-prio todos",
- * "append a Q1-planning note to every backend task") into a list of proposed per-task
- * patches. The agent only proposes — apply is a separate deterministic step driven by
- * the user clicking through the diff in the UI.
- *
- * Patch fields use `.nullable()` because OpenAI strict json_schema requires every
- * declared property to be in `required`. The model emits `null` for fields it isn't
- * touching; the apply route ignores nulls.
- *
- * `descriptionAppend` is intentionally append-only — the agent cannot overwrite an
- * existing description. Title gets full-replace because rename requests are common.
+ * Used by organize tasks agent
+ * `descriptionAppend` is intentionally append-only - the agent cannot overwrite an
+ * existing description for safety reasons.
+ * At least one field should be provided for update, otherwise there is no point in it
  */
-export const taskPatchSchema = z.object({
-  status: taskStatusSchema.nullable(),
-  priority: taskPrioritySchema.nullable(),
-  title: z.string().min(1).max(200).nullable(),
-  descriptionAppend: z.string().max(2000).nullable(),
-});
-export type TaskPatch = z.infer<typeof taskPatchSchema>;
+export const organizeTaskPatchSchema = z
+  .object({
+    status: taskStatusSchema.nullable(),
+    priority: taskPrioritySchema.nullable(),
+    title: z.string().min(1).max(200).nullable(),
+    descriptionAppend: z.string().max(2000).nullable(),
+  })
+  .refine(
+    (p) =>
+      p.status !== null ||
+      p.priority !== null ||
+      p.title !== null ||
+      (p.descriptionAppend !== null && p.descriptionAppend.trim().length > 0),
+    { message: 'patch must change at least one field' },
+  );
+export type OrganizeTaskPatch = z.infer<typeof organizeTaskPatchSchema>;
 
 export const organizeProposalSchema = z.object({
   taskId: z.string(),
-  patch: taskPatchSchema,
+  patch: organizeTaskPatchSchema,
   rationale: z.string(),
 });
 export type OrganizeProposal = z.infer<typeof organizeProposalSchema>;
@@ -125,4 +112,17 @@ export interface AgentRunResult<T> {
   provider: string;
   steps: AgentStep[];
   result: T;
+}
+
+/**
+ * Reports either with an error or updated task entity for organize tasks event 
+ */
+export interface OrganizeApplyOutcome {
+  taskId: string;
+  error: string | null;
+  task: Task | null;
+}
+
+export interface OrganizeApplyResponse {
+  results: OrganizeApplyOutcome[];
 }

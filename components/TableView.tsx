@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import { ChevronDown, ChevronUp, Edit, MoreHorizontal, Sparkles, Trash } from 'lucide-react';
-import type { Task, TaskStatus } from '@/lib/shared/models/task';
+import { TASK_STATUSES, TASK_STATUS_META, type Task, type TaskStatus } from '@/lib/shared/models/task';
 import type { User } from '@/lib/shared/models/user';
 import {
   Avatar,
@@ -28,6 +28,7 @@ interface TableViewProps {
   setSelected: (ids: string[]) => void;
   sort: SortState;
   setSort: (s: SortState) => void;
+  pendingIds: ReadonlySet<string>;
 }
 
 const HEADERS: { key: SortKey | 'actions'; label: string; w?: number; sortable?: boolean }[] = [
@@ -51,6 +52,7 @@ export function TableView({
   setSelected,
   sort,
   setSort,
+  pendingIds,
 }: TableViewProps) {
   const userById = useMemo(() => new Map(users.map((u) => [u.id, u])), [users]);
 
@@ -66,7 +68,7 @@ export function TableView({
   const allSel = tasks.length > 0 && tasks.every((t) => selected.includes(t.id));
   const someSel = !allSel && tasks.some((t) => selected.includes(t.id));
 
-  const moveStatuses: TaskStatus[] = ['todo', 'in-progress', 'done'];
+  const moveStatuses = TASK_STATUSES;
 
   return (
     <div className="card overflow-hidden">
@@ -114,10 +116,13 @@ export function TableView({
               const user = t.assigneeId ? userById.get(t.assigneeId) ?? null : null;
               const subDone = t.subtasks.filter((s) => s.done).length;
               const subTotal = t.subtasks.length;
+              const pending = pendingIds.has(t.id);
               return (
                 <tr
                   key={t.id}
                   data-selected={selected.includes(t.id)}
+                  data-pending={pending || undefined}
+                  aria-busy={pending || undefined}
                   onClick={() => onOpen(t.id)}
                   className="cursor-pointer"
                 >
@@ -172,7 +177,7 @@ export function TableView({
                           const Icon = statusIconFor(s);
                           return (
                             <DropdownItem key={s} icon={Icon} onClick={() => onUpdate(t.id, { status: s })}>
-                              Move to {s === 'in-progress' ? 'In progress' : s.charAt(0).toUpperCase() + s.slice(1)}
+                              Move to {TASK_STATUS_META[s].label}
                             </DropdownItem>
                           );
                         })}

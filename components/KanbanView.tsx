@@ -1,12 +1,12 @@
 'use client';
 
 import { Clock, Layers, Plus } from 'lucide-react';
-import type { Task, TaskStatus } from '@/lib/shared/models/task';
+import { TASK_STATUSES, TASK_STATUS_META, type Task } from '@/lib/shared/models/task';
 import type { User } from '@/lib/shared/models/user';
 import { Avatar, PriorityBadge, statusIconFor } from '@/components/ui/primitives';
-import { STATUS_LABEL, formatRelative } from '@/lib/shared/labels';
+import { formatRelative } from '@/lib/shared/labels';
 
-const COLUMNS: TaskStatus[] = ['todo', 'in-progress', 'done'];
+const COLUMNS = TASK_STATUSES;
 
 export function KanbanView({
   tasks,
@@ -31,7 +31,7 @@ export function KanbanView({
             <div className="kanban-col-header">
               <div className="kanban-col-title">
                 <StatusIcon size={14} className={`status-icon-${status}`} />
-                {STATUS_LABEL[status]}
+                {TASK_STATUS_META[status].label}
                 <span className="kanban-col-count">{colTasks.length}</span>
               </div>
               <button

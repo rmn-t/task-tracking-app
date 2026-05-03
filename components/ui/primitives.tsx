@@ -22,9 +22,8 @@ import {
   Flame,
   type LucideIcon,
 } from 'lucide-react';
-import type { TaskPriority, TaskStatus } from '@/lib/shared/models/task';
+import { PRIORITIES, STATUSES, TASK_STATUS_META, TASK_PRIORITY_META, type TaskPriority, type TaskStatus } from '@/lib/shared/models/task';
 import type { User } from '@/lib/shared/models/user';
-import { PRIORITY_LABEL, STATUS_LABEL } from '@/lib/shared/labels';
 
 export function Avatar({ user, size = 22 }: { user: User | null | undefined; size?: number }) {
   if (!user) return null;
@@ -40,22 +39,26 @@ export function Avatar({ user, size = 22 }: { user: User | null | undefined; siz
   );
 }
 
-const PRIORITY_ICON: Record<TaskPriority, LucideIcon> = { high: Flame, medium: ArrowUp, low: ArrowDown };
+const PRIORITY_ICON: Record<TaskPriority, LucideIcon> = {
+  [PRIORITIES.HIGH]: Flame,
+  [PRIORITIES.MEDIUM]: ArrowUp,
+  [PRIORITIES.LOW]: ArrowDown,
+};
 
 export function PriorityBadge({ value }: { value: TaskPriority }) {
   const I = PRIORITY_ICON[value];
   return (
     <span className={`badge badge-priority-${value}`}>
       <I size={11} />
-      {PRIORITY_LABEL[value]}
+      {TASK_PRIORITY_META[value].label}
     </span>
   );
 }
 
 const STATUS_ICON_CMP: Record<TaskStatus, LucideIcon> = {
-  todo: CircleDashed,
-  'in-progress': CircleDot,
-  done: CircleCheck,
+  [STATUSES.TODO]: CircleDashed,
+  [STATUSES.IN_PROGRESS]: CircleDot,
+  [STATUSES.DONE]: CircleCheck,
 };
 
 export function StatusBadge({ value }: { value: TaskStatus }) {
@@ -63,7 +66,7 @@ export function StatusBadge({ value }: { value: TaskStatus }) {
   return (
     <span className={`badge badge-status-${value}`}>
       <I size={11} />
-      {STATUS_LABEL[value]}
+      {TASK_STATUS_META[value].label}
     </span>
   );
 }
@@ -255,6 +258,69 @@ export function Dialog({ open, onClose, children, width }: OverlayProps & { widt
       <div className="dialog" style={vars} onClick={(e) => e.stopPropagation()}>
         {children}
       </div>
+    </div>
+  );
+}
+
+type ToastKind = 'error' | 'success';
+interface ToastEntry {
+  id: number;
+  kind: ToastKind;
+  message: string;
+}
+
+const TOAST_TTL_MS = 5000;
+let toastSeq = 0;
+const toastListeners = new Set<(t: ToastEntry) => void>();
+
+export const toast = {
+  error(message: string) {
+    const entry: ToastEntry = { id: ++toastSeq, kind: 'error', message };
+    toastListeners.forEach((l) => l(entry));
+  },
+  success(message: string) {
+    const entry: ToastEntry = { id: ++toastSeq, kind: 'success', message };
+    toastListeners.forEach((l) => l(entry));
+  },
+};
+
+export function Toaster() {
+  const [entries, setEntries] = useState<ToastEntry[]>([]);
+
+  useEffect(() => {
+    const onToast = (entry: ToastEntry) => {
+      setEntries((prev) => [...prev, entry]);
+      window.setTimeout(() => {
+        setEntries((prev) => prev.filter((e) => e.id !== entry.id));
+      }, TOAST_TTL_MS);
+    };
+    toastListeners.add(onToast);
+    return () => {
+      toastListeners.delete(onToast);
+    };
+  }, []);
+
+  if (entries.length === 0) return null;
+  return (
+    <div className="toast-stack">
+      {entries.map((e) => (
+        <div
+          key={e.id}
+          className="toast"
+          data-kind={e.kind}
+          role={e.kind === 'error' ? 'alert' : 'status'}
+        >
+          <span className="toast-message">{e.message}</span>
+          <button
+            type="button"
+            className="toast-close"
+            aria-label="Dismiss"
+            onClick={() => setEntries((prev) => prev.filter((x) => x.id !== e.id))}
+          >
+            ×
+          </button>
+        </div>
+      ))}
     </div>
   );
 }

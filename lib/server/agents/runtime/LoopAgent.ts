@@ -8,10 +8,7 @@ import type { AgentDefinition, AgentEvent } from './types';
 import type { AgentRunResult, AgentStep } from '@/lib/shared/agents/types';
 
 /**
- * Base class for loop-based agents (chat ↔ tool-call ↔ chat until the model
- * commits to a final answer). Subclasses pin a `definition` and expose a
- * `run(...)` method with whatever input shape fits their feature. The shared
- * invocation lives in `invoke` so routes only see one method on each subclass.
+ * Base class for loop-based agents, subclasses need agent definition and use invoke for executing the loop.
  */
 export abstract class LoopAgent<TInput, TResult> {
   protected readonly registry: ToolRegistry;
@@ -38,7 +35,7 @@ export abstract class LoopAgent<TInput, TResult> {
     };
   }
 
-  /** Map runtime tool-call events to UI-facing trace steps. `final` events are dropped — the result is surfaced separately. Override to customize trace formatting per agent. */
+  /** Map runtime tool-call events to UI-facing trace steps. `final` events are dropped since it's not a step. */
   protected eventsToSteps(events: AgentEvent<TResult>[]): AgentStep[] {
     const steps: AgentStep[] = [];
     for (const e of events) {
