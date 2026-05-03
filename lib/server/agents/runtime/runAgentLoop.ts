@@ -26,14 +26,25 @@ export interface RunAgentLoopOptions<TInput, TResult> {
   input: TInput;
 }
 
-/** Main logic for running the agent loop. Decided not to split into smaller pieces */
+interface ToolExecution {
+  /** Events that are used for visibility on UI side, showing called tools and prettified results */
+  tracingEvents: AgentEvent[];
+  /** Actual result from tool call that can be send to LLM */
+  toolCallResultMessage: LLMMessage;
+}
+
+type ToolCallResult =
+  | { success: true; result: unknown; summary: string }
+  | { success: false; error: string };
+
+/** Main logic for running the agent loop. */
 export async function runAgentLoop<TInput, TResult>(
   opts: RunAgentLoopOptions<TInput, TResult>,
 ): Promise<AgentLoopResult<TResult>> {
   const { llm, registry, definition, input } = opts;
 
   const tools = buildLLMTools(definition.enabledTools, registry);
-  const messages: LLMMessage[] = [
+  const llmMessageHistory: LLMMessage[] = [
     { role: 'system', content: definition.systemPrompt },
     { role: 'user', content: definition.buildUserMessage(input) },
   ];
@@ -44,36 +55,36 @@ export async function runAgentLoop<TInput, TResult>(
   };
 
   const maxSteps = definition.maxSteps ?? DEFAULT_MAX_STEPS;
-  const collectedEvents: AgentEvent<TResult>[] = [];
+  const tracingEvents: AgentEvent[] = [];
   for (let step = 0; step < maxSteps; step++) {
     const response = await llm.chat({
-      messages,
+      messages: llmMessageHistory,
       tools: tools.length > 0 ? tools : undefined,
       responseFormat,
     });
 
     if (response.toolCalls.length === 0) {
+      // all tools calls are done, early exit with final response from LLM
       const result = parseFinalOutput(response.content, definition.name, definition.outputSchema);
-      collectedEvents.push({ type: 'final', result });
-      return { events: collectedEvents, result };
+      return { events: tracingEvents, result };
     }
 
-    messages.push({
+    llmMessageHistory.push({
       role: 'assistant',
       content: response.content,
       toolCalls: response.toolCalls,
     });
 
-    const executions = await Promise.all(
+    // run tools, until LLM executes everything it needs
+    const toolCallResults = await Promise.all(
       response.toolCalls.map((call) =>
-        executeToolCall<TResult>(call, registry, definition.name),
+        executeToolCall(call, registry, definition.name),
       ),
     );
 
-    // run tools, until LLM executes everything it needs
-    for (const exec of executions) {
-      collectedEvents.push(exec.callEvent, exec.resultEvent);
-      messages.push(exec.toolMessage);
+    for (const toolCallResult of toolCallResults) {
+      tracingEvents.push(...toolCallResult.tracingEvents);
+      llmMessageHistory.push(toolCallResult.toolCallResultMessage);
     }
   }
 
@@ -96,48 +107,66 @@ function buildLLMTools(
   });
 }
 
-interface ToolExecution<TResult> {
-  callEvent: AgentEvent<TResult>;
-  resultEvent: AgentEvent<TResult>;
-  toolMessage: LLMMessage;
-}
-
 /**
  * Validates a tool call from the LLM, executes it, and returns its events +
  * tool message. The caller appends them after `Promise.all` settles so the
  * trace stays paired (call → result) even when multiple tools run in parallel.
  */
-async function executeToolCall<TResult>(
+async function executeToolCall(
   call: LLMToolCall,
   registry: ToolRegistry,
   agentName: string,
-): Promise<ToolExecution<TResult>> {
-  const toolDefinition = resolveToolForExecution(registry, call.name, agentName);
-  const args = parseRawToolCallArgs(toolDefinition, call, agentName);
+): Promise<ToolExecution> {
+  const toolName = call.name as ToolName;
 
-  const callEvent: AgentEvent<TResult> = {
+  const requestEvent: AgentEvent = {
     type: 'tool_call',
     id: call.id,
-    name: call.name as ToolName,
-    args,
-    argsLabel: buildArgsLabel(args as Record<string, unknown>),
+    name: toolName,
+    args: call.arguments,
+    argsLabel: buildArgsLabel(call.arguments as Record<string, unknown>),
   };
 
-  const result = await toolDefinition.execute(args);
-  const resultEvent: AgentEvent<TResult> = {
+  const outcome = await executeTool(call, registry, agentName);
+
+  const resultEvent: AgentEvent = {
     type: 'tool_result',
     id: call.id,
-    name: call.name as ToolName,
-    summary: toolDefinition.summarizeResult(result),
+    name: toolName,
+    summary: outcome.success ? outcome.summary : `error: ${outcome.error}`,
   };
-
-  const toolMessage: LLMMessage = {
+  const toolCallResultMessage: LLMMessage = {
     role: 'tool',
-    content: JSON.stringify(result),
+    content: JSON.stringify(outcome.success ? outcome.result : { error: outcome.error }),
     toolCallId: call.id,
   };
 
-  return { callEvent, resultEvent, toolMessage };
+  return { tracingEvents: [requestEvent, resultEvent], toolCallResultMessage };
+}
+
+/**
+ * Runs the tool and returns either a positive result or failed one, 
+ * avoids failing the whole loop if one tool fails
+ */
+async function executeTool(
+  call: LLMToolCall,
+  registry: ToolRegistry,
+  agentName: string,
+): Promise<ToolCallResult> {
+  try {
+    const toolDefinition = resolveToolForExecution(registry, call.name, agentName);
+    const args = parseRawToolCallArgs(toolDefinition, call, agentName);
+    const result = await toolDefinition.execute(args);
+    return {
+      success: true,
+      result,
+      summary: toolDefinition.summarizeResult(result),
+    };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`[agent ${agentName}] tool ${call.name} threw:`, err);
+    return { success: false, error: message };
+  }
 }
 
 function resolveToolForExecution(

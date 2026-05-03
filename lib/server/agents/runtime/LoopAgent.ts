@@ -35,13 +35,13 @@ export abstract class LoopAgent<TInput, TResult> {
     };
   }
 
-  /** Map runtime tool-call events to UI-facing trace steps. `final` events are dropped since it's not a step. */
-  protected eventsToSteps(events: AgentEvent<TResult>[]): AgentStep[] {
+  /** Map runtime tool-call events to UI-facing trace steps. */
+  protected eventsToSteps(events: AgentEvent[]): AgentStep[] {
     const steps: AgentStep[] = [];
     for (const e of events) {
       if (e.type === 'tool_call') {
         steps.push({ kind: 'tool_call', tool: e.name, text: `${e.name}(${e.argsLabel})` });
-      } else if (e.type === 'tool_result') {
+      } else {
         steps.push({ kind: 'tool_result', tool: e.name, text: `→ ${e.summary}` });
       }
     }

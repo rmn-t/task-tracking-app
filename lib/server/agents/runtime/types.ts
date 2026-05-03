@@ -38,14 +38,9 @@ export interface ToolResultEvent {
   summary: string;
 }
 
-export interface FinalEvent<T> {
-  type: 'final';
-  result: T;
-}
-
-export type AgentEvent<T> = ToolCallEvent | ToolResultEvent | FinalEvent<T>;
+export type AgentEvent = ToolCallEvent | ToolResultEvent;
 
 export interface AgentLoopResult<T> {
-  events: AgentEvent<T>[];
+  events: AgentEvent[];
   result: T;
 }
