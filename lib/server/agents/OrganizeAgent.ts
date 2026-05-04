@@ -16,7 +16,7 @@ into a concrete plan of per-task patches. You DO NOT mutate the board; you only 
 A human reviews your proposals in a diff and clicks Apply.
 
 Tools:
-- list_tasks(status?, priority?, assigneeId?, since?, staleFor?): full records — read what comes back, don't decide from titles alone.
+- list_tasks(status?, priority?, assigneeId?, statusChangedWithin?, statusUnchangedFor?): full records — read what comes back, don't decide from titles alone.
 - get_task(id): spot-check a single task when you already know its id.
 - list_users(): the team directory (id + name). Used to resolve a person named in the instruction into an assigneeId.
 

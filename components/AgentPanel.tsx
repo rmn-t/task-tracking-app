@@ -84,6 +84,8 @@ export function AgentPanel({
   };
 
   const launch = async (id: 'prioritize' | 'standup') => {
+    setRun(null);
+    setError(null);
     setRunning(true);
     try {
       if (id === 'prioritize') {
@@ -219,7 +221,11 @@ export function AgentPanel({
                   <PrioritizeResult run={run.data} tasksById={tasksById} onOpen={onOpen} />
                 )}
                 {run?.kind === 'standup' && reveal.done && (
-                  <StandupResult run={run.data} onRegenerate={() => launch('standup')} />
+                  <StandupResult
+                    run={run.data}
+                    running={running}
+                    onRegenerate={() => launch('standup')}
+                  />
                 )}
               </>
             )}
@@ -326,9 +332,11 @@ function renderStandupMarkdown(result: StatusUpdateResult): string {
 
 function StandupResult({
   run,
+  running,
   onRegenerate,
 }: {
   run: AgentRunResult<StatusUpdateResult>;
+  running: boolean;
   onRegenerate: () => void;
 }) {
   const [copied, setCopied] = useState(false);
@@ -371,7 +379,12 @@ function StandupResult({
           <Copy size={12} />
           {copied ? 'Copied' : 'Copy'}
         </button>
-        <button type="button" className="btn btn-outline btn-sm" onClick={onRegenerate}>
+        <button
+          type="button"
+          className="btn btn-outline btn-sm"
+          onClick={onRegenerate}
+          disabled={running}
+        >
           <RefreshCw size={12} />
           Regenerate
         </button>

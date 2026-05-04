@@ -10,9 +10,9 @@ const listTasksArgsSchema = z.object({
   priority: z.enum(TASK_PRIORITIES).nullable().optional(),
   assigneeId: z.string().nullable().optional(),
   /** Duration string like "7d" or "24h" - matches tasks whose status changed within this window. */
-  since: z.string().regex(DURATION_RE).nullable().optional(),
+  statusChangedWithin: z.string().regex(DURATION_RE).nullable().optional(),
   /** Duration string like "5d" or "48h" - matches tasks whose status hasn't changed for at least this long. */
-  staleFor: z.string().regex(DURATION_RE).nullable().optional(),
+  statusUnchangedFor: z.string().regex(DURATION_RE).nullable().optional(),
 });
 
 export type ListTasksArgs = z.infer<typeof listTasksArgsSchema>;
@@ -35,11 +35,11 @@ export function createListTasksTool(
     name: 'list_tasks',
     description:
       'List tasks from the board with optional filters. Returns full task records (title, description, subtasks, all timestamps). ' +
-      'Use status/priority/assigneeId for slicing; use `since` (e.g. "7d") to find tasks moved recently, and `staleFor` (e.g. "5d") for tasks stuck without status changes.',
+      'Use status/priority/assigneeId for slicing; use `statusChangedWithin` (e.g. "7d") to find tasks moved recently, and `statusUnchangedFor` (e.g. "5d") for tasks stuck without status changes.',
     argsSchema: listTasksArgsSchema,
     execute: async (args) => {
-      const statusChangedWithinMs = args.since ? parseDuration(args.since) : undefined;
-      const statusUnchangedForMs = args.staleFor ? parseDuration(args.staleFor) : undefined;
+      const statusChangedWithinMs = args.statusChangedWithin ? parseDuration(args.statusChangedWithin) : undefined;
+      const statusUnchangedForMs = args.statusUnchangedFor ? parseDuration(args.statusUnchangedFor) : undefined;
       return deps.service.list({
         filter: {
           status: args.status ?? undefined,
