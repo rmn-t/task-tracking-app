@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1777669608571,
+      "tag": "0000_right_rictor",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1777732474608,
+      "tag": "0001_low_manta",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1777835542714,
+      "tag": "0002_luxuriant_queen_noir",
+      "breakpoints": true
+    }
+  ]
+}
